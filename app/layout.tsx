@@ -3,9 +3,11 @@ import { cookies } from 'next/headers'
 import { GeistSans } from 'geist/font/sans'
 import { GeistMono } from 'geist/font/mono'
 import { Toaster } from 'react-hot-toast'
+import MotionProvider from '@/components/MotionProvider'
 import './globals.css'
 import './workspace.css'
 import './operations-depth.css'
+import './motion.css'
 
 export const metadata: Metadata = {
   title: 'Absolute Comfort Travel · Operations',
@@ -28,6 +30,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang="en" data-theme={theme} className={`${GeistSans.variable} ${GeistMono.variable}`}>
       <body>
+        <MotionProvider />
         {children}
         <Toaster
           position="top-right"

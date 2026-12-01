@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 import { KpiCard, Badge } from '@/components/ui'
 import DataTable, { type Column } from '@/components/DataTable'
+import { useRecentlyChanged } from '@/components/useRecentlyChanged'
+import Reveal from '@/components/Reveal'
 import { EMPTY_INVOICE_FILTERS, filterInvoices, invoiceListTotals, invoiceOutstanding, invoiceOverdueDays, type InvoicePaymentFilter } from '@/lib/invoice-filters'
 import { agingBuckets, debtors } from '@/lib/dashboard'
 import { CHART_COLORS, STATUS_COLORS } from '@/lib/chart'
@@ -39,6 +41,8 @@ export default function ReceivablesView({
   const savingRef = useRef(false)
   const [panel, setPanel] = useState<'generate' | 'manual' | null>(null)
   const [payId, setPayId] = useState<string | null>(null)
+  // The list re-renders from the server after a receipt; keep the eye on the row.
+  const paid = useRecentlyChanged()
   const cname = (id: string | null) => contractors.find((c) => c.id === id)?.name ?? '—'
 
   // Generate-from-trips state
@@ -57,6 +61,7 @@ export default function ReceivablesView({
   }
   function paymentSaved(result: PaymentResult) {
     toast.success(result.ledger ? 'Payment recorded.' : 'Payment recorded. (The payment ledger is not set up on the database yet, so only the paid total was updated.)')
+    if (payId) paid.mark(payId)
     setPayId(null)
   }
   function doPreview() {
@@ -120,7 +125,7 @@ export default function ReceivablesView({
 
   return (
     <div className="rcv">
-      <div className="rcv-kpis">
+      <div className="rcv-kpis m-stagger">
         <KpiCard label="Owed to you" value={kes(outstanding)} tone={overdue > 0 ? 'var(--danger)' : outstanding > 0 ? 'var(--gold)' : 'var(--ink)'}
           sub={overdue > 0 ? `${kes(overdue)} past its due date` : outstanding > 0 ? 'Nothing overdue' : 'Everything collected'}
           chart={outstanding > 0 ? <span className="rcv-aging-mini" role="img" aria-label="Share of the balance by how late it is">{aging.map((b, index) => b.amount > 0 && <i key={b.key} style={{ flex: b.amount, background: AGING_COLORS[index] }} />)}</span> : undefined} />
@@ -131,7 +136,7 @@ export default function ReceivablesView({
       </div>
 
       {invoices.length > 0 && (
-        <div className="rcv-row">
+        <Reveal className="rcv-row">
           <section className="card rcv-panel" aria-labelledby="rcv-aging">
             <header className="rcv-panel-head"><h2 id="rcv-aging">How late the money is</h2><span>As of today</span></header>
             {outstanding <= 0 ? <p className="rcv-quiet">Every invoice is settled.</p> : (
@@ -139,7 +144,7 @@ export default function ReceivablesView({
                 {aging.map((b, index) => (
                   <li key={b.key}>
                     <span>{b.label}</span>
-                    <span className="rcv-aging-bar"><i style={{ width: `${b.amount > 0 ? Math.max(2, (b.amount / agingMax) * 100) : 0}%`, background: AGING_COLORS[index] }} /></span>
+                    <span className="rcv-aging-bar"><i className="m-grow-x" style={{ width: `${b.amount > 0 ? Math.max(2, (b.amount / agingMax) * 100) : 0}%`, background: AGING_COLORS[index], animationDelay: `${index * 70}ms` }} /></span>
                     <b>{kes(b.amount)}</b>
                     <em>{b.count ? `${b.count} ${b.count === 1 ? 'invoice' : 'invoices'}` : '—'}</em>
                   </li>
@@ -162,7 +167,7 @@ export default function ReceivablesView({
               </ul>
             )}
           </section>
-        </div>
+        </Reveal>
       )}
 
       <div className="card rcv-bar">
@@ -261,7 +266,7 @@ export default function ReceivablesView({
         </form>
       )}
 
-      <DataTable rows={sorted} rowKey={(i) => i.id} minWidth={820} columns={columns}
+      <DataTable rows={sorted} rowKey={(i) => i.id} minWidth={820} columns={columns} rowClass={(i) => (paid.has(i.id) ? 'm-flash-ok' : undefined)}
         empty={invoices.length ? 'No invoices match these filters.' : 'No invoices yet. Use "Invoice a month" to bill a supplier for their completed trips.'} />
     </div>
   )

@@ -5,6 +5,7 @@ import toast from 'react-hot-toast'
 import { Badge } from '@/components/ui'
 import TripViewTools from '@/components/TripViewTools'
 import DataTable, { CARD_ONLY, ROW_SELECTED, type Column } from '@/components/DataTable'
+import { useRecentlyChanged } from '@/components/useRecentlyChanged'
 import { EMPTY_TRIP_FILTERS, filterTrips, TRIP_STATUS_LABELS, type TripFilterState } from '@/lib/trip-filters'
 import { kes, kesPlain, fmtDate } from '@/lib/format'
 import type { Contractor, Driver, Organization, Trip, TripStatus, Vehicle } from '@/lib/types'
@@ -36,6 +37,9 @@ export default function TripManager({
   const [filtersOpen, setFiltersOpen] = useState(false) // phone only; on a laptop the filters are always shown
   const [page, setPage] = useState(1)
   const [selected, setSelected] = useState<Set<string>>(() => new Set())
+  // After a bulk save the list re-renders from the server; this is how the
+  // affected rows stay findable among the rest.
+  const changed = useRecentlyChanged()
 
   const { contractors, organizations, vehicles, drivers } = lookups
   const name = (arr: { id: string; name?: string; plate?: string }[], id: string | null) => {
@@ -170,13 +174,13 @@ export default function TripManager({
 
         <div className="trips-bar-foot">
           <span className="trips-count" role="status" aria-live="polite">
-            <strong>{filtered.length.toLocaleString('en-KE')}</strong>
+            <strong key={filtered.length} className="m-bump">{filtered.length.toLocaleString('en-KE')}</strong>
             {isFiltered ? ` of ${trips.length.toLocaleString('en-KE')} trips` : filtered.length === 1 ? ' trip' : ' trips'}
           </span>
           {trips.length > 0 && (
             <button type="button" className="trips-coverage" title="Show the trips that still need a driver or vehicle"
               onClick={() => applyFilters({ ...EMPTY_TRIP_FILTERS, assignment: 'unassigned' })}>
-              <span className="trips-coverage-bar"><i style={{ width: `${Math.round(coverage * 100)}%`, background: coverage >= 0.9 ? 'var(--chart-good)' : 'var(--chart-warn)' }} /></span>
+              <span className="trips-coverage-bar"><i className="m-grow-x" style={{ width: `${Math.round(coverage * 100)}%`, background: coverage >= 0.9 ? 'var(--chart-good)' : 'var(--chart-warn)' }} /></span>
               {attributed === trips.length ? 'All tagged with driver & vehicle' : `${trips.length - attributed} not tagged with driver & vehicle`}
             </button>
           )}
@@ -197,7 +201,7 @@ export default function TripManager({
       <DataTable
         rows={pageRows} rowKey={(t) => t.id} minWidth={940}
         empty={trips.length ? 'No trips match these filters.' : 'No trips for this month. Add one with New trip, or import a trip sheet.'}
-        rowClass={(t) => [isRecent(t.created_at) ? 'row-new' : '', selected.has(t.id) ? ROW_SELECTED : ''].filter(Boolean).join(' ') || undefined}
+        rowClass={(t) => [changed.has(t.id) ? 'm-flash-ok' : isRecent(t.created_at) ? 'row-new' : '', selected.has(t.id) ? ROW_SELECTED : ''].filter(Boolean).join(' ') || undefined}
         columns={columns}
       />
 
@@ -211,7 +215,7 @@ export default function TripManager({
 
       {chosen.length > 0 && (
         <BulkBar
-          chosen={chosen} vehicles={vehicles} drivers={drivers}
+          chosen={chosen} vehicles={vehicles} drivers={drivers} onChanged={changed.mark}
           canSelectAll={allOnPage && chosen.length < filtered.length}
           total={filtered.length}
           onSelectAll={() => setSelected(new Set(filtered.map((trip) => trip.id)))}
@@ -235,9 +239,10 @@ function SelectAll({ checked, some, onChange }: { checked: boolean; some: boolea
 
 // Appears once trips are ticked. Tagging many finished trips with who drove them
 // is the slow job this page exists for; this does a page of them in one go.
-function BulkBar({ chosen, vehicles, drivers, canSelectAll, total, onSelectAll, onClear }: {
+function BulkBar({ chosen, vehicles, drivers, canSelectAll, total, onSelectAll, onClear, onChanged }: {
   chosen: Trip[]; vehicles: Vehicle[]; drivers: Driver[]
   canSelectAll: boolean; total: number; onSelectAll: () => void; onClear: () => void
+  onChanged: (ids: string[]) => void
 }) {
   const [driver, setDriver] = useState('')
   const [vehicle, setVehicle] = useState('')
@@ -260,6 +265,7 @@ function BulkBar({ chosen, vehicles, drivers, canSelectAll, total, onSelectAll, 
         let updated = 0
         for (let index = 0; index < ids.length; index += BULK_CHUNK) updated += (await send(ids.slice(index, index + BULK_CHUNK))).updated
         toast.success(`${label} ${updated} ${updated === 1 ? 'trip' : 'trips'}.`)
+        onChanged(ids)
         onClear()
       } catch (failure) {
         setError(failure instanceof Error ? failure.message : 'The change could not be saved. Please try again.')

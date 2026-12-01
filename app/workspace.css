@@ -1334,3 +1334,23 @@
 .workspace-layout .cmdk-field input:focus-visible {
   outline: none;
 }
+
+/* The phone tab bar gives way under a finger: on touch it is the only feedback
+   before the next screen arrives. */
+.workspace-tabs > a,
+.workspace-tabs > button {
+  transition:
+    background-color var(--t-quick) var(--ease-out),
+    color var(--t-quick) var(--ease-out),
+    transform var(--t-instant) var(--ease-out);
+}
+.workspace-tabs > a:active,
+.workspace-tabs > button:active {
+  transform: scale(0.93);
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-tabs > a:active,
+  .workspace-tabs > button:active {
+    transform: none;
+  }
+}

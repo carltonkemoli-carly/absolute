@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
+import CountUp, { type CountFormat } from '@/components/CountUp'
 
 // A labelled band grouping related cards — the dashboard's "My business" /
 // "Operations" rhythm, shared so every page groups content the same way.
@@ -44,11 +45,13 @@ export function StatCard({ label, value, hint, accent }: { label: string; value:
 // `goodWhen` says which direction is good news, so a falling cost can be green.
 // `chart` sits along the bottom edge: a Sparkline, or any slim visual.
 export function KpiCard({
-  label, value, tone, delta, deltaNote, goodWhen = 'up', sub, chart, href,
+  label, value, tone, delta, deltaNote, goodWhen = 'up', sub, chart, href, count,
 }: {
   label: string; value: string; tone?: string
   delta?: number | null; deltaNote?: string; goodWhen?: 'up' | 'down'
   sub?: ReactNode; chart?: ReactNode; href?: string
+  /** Count the headline up to this number when the card is first seen. */
+  count?: { to: number; format: CountFormat }
 }) {
   const hasDelta = typeof delta === 'number' && Number.isFinite(delta)
   const rounded = hasDelta ? Math.round((delta as number) * 100) : 0
@@ -59,7 +62,9 @@ export function KpiCard({
       <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--ink3)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>{label}</div>
       {/* Sized from the card's own width, so a seven-figure amount still fits
           when the cards sit two-up on a phone. */}
-      <div className="font-display" style={{ fontSize: 'clamp(17px, 10.5cqi, 27px)', fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.15, marginTop: 8, color: tone ?? 'var(--ink)', whiteSpace: 'nowrap' }}>{value}</div>
+      <div className="font-display" style={{ fontSize: 'clamp(17px, 10.5cqi, 27px)', fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.15, marginTop: 8, color: tone ?? 'var(--ink)', whiteSpace: 'nowrap' }}>
+        {count ? <CountUp value={count.to} format={count.format}>{value}</CountUp> : value}
+      </div>
       <div style={{ fontSize: 12, color: 'var(--ink3)', lineHeight: 1.5, marginTop: 6, flex: 1 }}>
         {hasDelta && (
           <div>
@@ -76,7 +81,7 @@ export function KpiCard({
   )
   const style = { padding: '15px 17px 14px', display: 'flex', flexDirection: 'column', color: 'inherit', textDecoration: 'none', minWidth: 0, containerType: 'inline-size' } as const
   return href
-    ? <Link href={href} className="card card-hover" style={style}>{body}</Link>
+    ? <Link href={href} className="card card-hover m-press" style={style}>{body}</Link>
     : <div className="card" style={style}>{body}</div>
 }
 

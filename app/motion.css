@@ -1,0 +1,267 @@
+/* ===========================================================================
+   Motion
+   ---------------------------------------------------------------------------
+   Movement here has one job: make a change easy to follow. Something appears,
+   moves, settles or leaves, and the eye keeps up without being told. Nothing
+   moves for decoration, nothing delays a result, and nothing moves at all when
+   the operating system asks for less motion.
+
+   Durations: the larger the travel, the longer it takes — but nothing a person
+   waits on is ever gated behind an animation.
+   =========================================================================== */
+:root {
+  --t-instant: 90ms;   /* press, hover, a toggle flipping */
+  --t-quick: 160ms;    /* a control changing state */
+  --t-base: 240ms;     /* an element arriving or leaving */
+  --t-slow: 420ms;     /* a panel or page-level change */
+  --t-bar: 900ms;      /* a bar or gauge growing to its value */
+
+  /* Out: leaves quickly. In: arrives and settles. Spring: a little overshoot,
+     only for something the person just caused. */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.55, 0, 1, 0.45);
+  --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+  --stagger: 45ms;     /* gap between items in a list that arrives together */
+}
+
+/* ---------------------------------------------------------------------------
+   Arrival. `.m-rise` is for content that is on the page at load; `.m-reveal`
+   is for content further down, revealed by MotionProvider as it scrolls in.
+   Both start hidden and are given `data-shown` to play, so nothing is ever
+   left invisible if the script does not run (see the no-JS rule at the end).
+   --------------------------------------------------------------------------- */
+@keyframes mRise {
+  from { opacity: 0; transform: translate3d(0, 10px, 0); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes mRiseIn {
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes mFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes mPop {
+  0% { opacity: 0; transform: scale(0.9); }
+  70% { transform: scale(1.03); }
+  100% { opacity: 1; transform: none; }
+}
+
+.m-rise {
+  animation: mRise var(--t-base) var(--ease-out) both;
+}
+.m-reveal {
+  opacity: 0;
+}
+.m-reveal[data-shown] {
+  animation: mRiseIn var(--t-slow) var(--ease-out) both;
+}
+
+/* Children of a staggered group arrive one after another. Capped at ten so a
+   long list never has a visible wait at the end. */
+.m-stagger > * {
+  animation: mRise var(--t-base) var(--ease-out) both;
+}
+.m-stagger > *:nth-child(1) { animation-delay: 0ms; }
+.m-stagger > *:nth-child(2) { animation-delay: var(--stagger); }
+.m-stagger > *:nth-child(3) { animation-delay: calc(var(--stagger) * 2); }
+.m-stagger > *:nth-child(4) { animation-delay: calc(var(--stagger) * 3); }
+.m-stagger > *:nth-child(5) { animation-delay: calc(var(--stagger) * 4); }
+.m-stagger > *:nth-child(6) { animation-delay: calc(var(--stagger) * 5); }
+.m-stagger > *:nth-child(7) { animation-delay: calc(var(--stagger) * 6); }
+.m-stagger > *:nth-child(8) { animation-delay: calc(var(--stagger) * 7); }
+.m-stagger > *:nth-child(9) { animation-delay: calc(var(--stagger) * 8); }
+.m-stagger > *:nth-child(n + 10) { animation-delay: calc(var(--stagger) * 9); }
+
+/* ---------------------------------------------------------------------------
+   Bars and gauges grow from nothing to their value, so the size of a number is
+   felt as well as read. The final width is set inline; this animates the fill.
+   --------------------------------------------------------------------------- */
+@keyframes mGrowX {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+@keyframes mGrowY {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+.m-grow-x {
+  transform-origin: left center;
+  animation: mGrowX var(--t-bar) var(--ease-out) both;
+}
+.m-grow-y {
+  transform-origin: bottom center;
+  animation: mGrowY var(--t-bar) var(--ease-out) both;
+}
+
+/* ---------------------------------------------------------------------------
+   Waiting. A skeleton holds the exact space the real content will take, so
+   nothing jumps when it arrives.
+   --------------------------------------------------------------------------- */
+@keyframes mShimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+.m-skeleton {
+  border-radius: var(--radius-sm);
+  background: linear-gradient(
+    90deg,
+    var(--surface2) 25%,
+    color-mix(in srgb, var(--surface2) 55%, var(--surface)) 50%,
+    var(--surface2) 75%
+  );
+  background-size: 200% 100%;
+  animation: mShimmer 1.4s linear infinite;
+  color: transparent;
+  user-select: none;
+}
+.m-skeleton-text {
+  height: 0.75em;
+  margin: 0.25em 0;
+}
+
+/* ---------------------------------------------------------------------------
+   Press. A control gives way slightly under a finger or cursor. On touch this
+   is the only feedback before the screen changes, so it matters most there.
+   --------------------------------------------------------------------------- */
+.btn-primary:active,
+.btn-ghost:active,
+.m-press:active {
+  transform: translateY(1px) scale(0.985);
+}
+.btn-primary,
+.btn-ghost,
+.m-press {
+  transition:
+    transform var(--t-instant) var(--ease-out),
+    background-color var(--t-quick) var(--ease-out),
+    border-color var(--t-quick) var(--ease-out),
+    box-shadow var(--t-quick) var(--ease-out);
+}
+
+/* A row or card that something just happened to. Holds its colour briefly,
+   then releases, so a change in a long list is findable. */
+@keyframes mFlash {
+  from { background-color: var(--accent-light); }
+  to { background-color: transparent; }
+}
+.m-flash {
+  animation: mFlash 1.6s var(--ease-out) both;
+}
+@keyframes mFlashOk {
+  from { background-color: var(--ok-light); }
+  to { background-color: transparent; }
+}
+.m-flash-ok {
+  animation: mFlashOk 1.6s var(--ease-out) both;
+}
+
+/* A row leaving the list it no longer belongs in: it collapses rather than
+   vanishing, so the rows below do not snap upward. */
+@keyframes mLeave {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate3d(24px, 0, 0); }
+}
+.m-leaving {
+  animation: mLeave var(--t-base) var(--ease-in) both;
+  pointer-events: none;
+}
+
+/* A quiet pulse for a count that just changed. */
+@keyframes mBump {
+  0% { transform: none; }
+  40% { transform: scale(1.12); }
+  100% { transform: none; }
+}
+.m-bump {
+  animation: mBump var(--t-slow) var(--ease-spring) both;
+  display: inline-block;
+}
+
+/* ---------------------------------------------------------------------------
+   The whole page, on navigation. Deliberately shorter than a panel: this plays
+   on every single navigation, and grace at that frequency becomes a wait.
+   Content is interactive while it settles.
+   --------------------------------------------------------------------------- */
+.page-pad {
+  animation: mRise var(--t-base) var(--ease-out) both;
+}
+
+/* ---------------------------------------------------------------------------
+   Without JavaScript nothing marks `.m-reveal` as shown, so show it all. This
+   must come after the rules above.
+   --------------------------------------------------------------------------- */
+.no-js .m-reveal,
+html:not(.js) .m-reveal {
+  opacity: 1;
+  animation: none;
+}
+
+/* ---------------------------------------------------------------------------
+   The reduced-motion contract. One block, and it is absolute: no travel, no
+   scaling, no looping, nothing that could trigger discomfort. Opacity fades
+   stay — they convey arrival without movement — but are cut to a blink.
+   --------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-instant: 1ms;
+    --t-quick: 1ms;
+    --t-base: 1ms;
+    --t-slow: 1ms;
+    --t-bar: 1ms;
+    --stagger: 0ms;
+  }
+  .m-rise,
+  .m-reveal[data-shown],
+  .m-stagger > *,
+  .page-pad {
+    animation: mFade 120ms linear both !important;
+  }
+  .m-reveal {
+    opacity: 1;
+  }
+  .m-grow-x,
+  .m-grow-y,
+  .m-bump,
+  .m-flash,
+  .m-flash-ok,
+  .m-leaving {
+    animation: none !important;
+  }
+  .m-skeleton {
+    animation: none !important;
+    background: var(--surface2);
+  }
+  .btn-primary:active,
+  .btn-ghost:active,
+  .m-press:active {
+    transform: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   A trend line draws itself left to right, and its filled area fades in under
+   it. The dash length is a guess at the path length, deliberately generous:
+   too long simply means the line is complete before the animation ends.
+   --------------------------------------------------------------------------- */
+@keyframes mDraw {
+  from { stroke-dashoffset: 400; }
+  to { stroke-dashoffset: 0; }
+}
+.m-spark path[fill="none"] {
+  stroke-dasharray: 400;
+  animation: mDraw var(--t-bar) var(--ease-out) both;
+}
+.m-spark path:not([fill="none"]) {
+  animation: mFade var(--t-bar) var(--ease-out) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .m-spark path[fill="none"] {
+    stroke-dasharray: none;
+    animation: none !important;
+  }
+  .m-spark path:not([fill="none"]) {
+    animation: none !important;
+  }
+}

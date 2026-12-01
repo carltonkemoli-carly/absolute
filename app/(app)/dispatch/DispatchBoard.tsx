@@ -10,6 +10,7 @@ import { fmtTime, fmtDateTime, fmtDate, waNumber, isoDate, addDays } from '@/lib
 import type { Contractor, Driver, Organization, Trip, TripStatus, Vehicle } from '@/lib/types'
 import { dispatchColumns, filterDispatchTrips, type DispatchStatusFilter } from '@/lib/dispatch-view'
 import { setTripStatus, clearPendingTrips } from './actions'
+import { useRecentlyChanged } from '@/components/useRecentlyChanged'
 import AssignForm from './AssignForm'
 import './dispatch-workspace.css'
 
@@ -28,6 +29,8 @@ export default function DispatchBoard({ day, trips, pendingTrips = [], pendingTo
   const [view, setView] = useState('board')
   const [queueError, setQueueError] = useState<string | null>(null)
   const [clearing, startClear] = useTransition()
+  // A job that changes stage reappears in another column; this keeps the eye on it.
+  const moved = useRecentlyChanged()
   const { drivers, vehicles, organizations, contractors } = lookups
   const driverName = (id: string | null) => drivers.find(driver => driver.id === id)?.name ?? ''
   const plate = (id: string | null) => vehicles.find(vehicle => vehicle.id === id)?.plate ?? ''
@@ -102,15 +105,15 @@ export default function DispatchBoard({ day, trips, pendingTrips = [], pendingTo
       <p className="dispatch-scroll-hint">Scroll across to see each stage. Actions save through the server.</p>
       <div className="dispatch-board-scroll" role="region" aria-label="Dispatch workflow board" tabIndex={0}><div className="dispatch-kanban" style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(270px, 1fr))` }}>{columns.map(stage => {
         const jobs = visible.filter(trip => trip.status === stage)
-        return <section className="dispatch-column" key={stage} aria-label={`${LABELS[stage]} jobs`}><div className="dispatch-column-heading" style={{ borderTopColor: STAGE_COLORS[stage] }}><h3>{LABELS[stage]}<span>{jobs.length}</span></h3><p>{HINTS[stage]}</p></div><div className="dispatch-column-jobs">{jobs.length ? jobs.map(trip => <article key={trip.id} className="dispatch-job-card"><div className="dispatch-job-time">{pickupTime(trip)}<span>{trip.slip_no || trip.voucher_no || ''}</span></div><h4>{trip.client_name}</h4><p className="dispatch-job-route">{trip.pickup || 'Pickup to confirm'}<span aria-hidden="true">→</span>{trip.dropoff || 'Destination to confirm'}</p><p className="dispatch-job-client">{[contractorName(trip.contractor_id), orgName(trip.organization_id)].filter(Boolean).join(' · ') || 'Direct booking'}</p>{trip.flight_no && <p className="dispatch-job-flight">Flight {trip.flight_no}{trip.flight_time ? ` · ${fmtTime(trip.flight_time)}` : ''}</p>}<JobActions trip={trip} {...commonActions}/></article>) : <p className="dispatch-column-empty">No jobs in this stage</p>}</div></section>
+        return <section className="dispatch-column" key={stage} aria-label={`${LABELS[stage]} jobs`}><div className="dispatch-column-heading" style={{ borderTopColor: STAGE_COLORS[stage] }}><h3>{LABELS[stage]}<span>{jobs.length}</span></h3><p>{HINTS[stage]}</p></div><div className="dispatch-column-jobs">{jobs.length ? jobs.map(trip => <article key={trip.id} className={moved.has(trip.id) ? 'dispatch-job-card m-flash-ok' : 'dispatch-job-card'}><div className="dispatch-job-time">{pickupTime(trip)}<span>{trip.slip_no || trip.voucher_no || ''}</span></div><h4>{trip.client_name}</h4><p className="dispatch-job-route">{trip.pickup || 'Pickup to confirm'}<span aria-hidden="true">→</span>{trip.dropoff || 'Destination to confirm'}</p><p className="dispatch-job-client">{[contractorName(trip.contractor_id), orgName(trip.organization_id)].filter(Boolean).join(' · ') || 'Direct booking'}</p>{trip.flight_no && <p className="dispatch-job-flight">Flight {trip.flight_no}{trip.flight_time ? ` · ${fmtTime(trip.flight_time)}` : ''}</p>}<JobActions trip={trip} {...commonActions} onMoved={moved.mark}/></article>) : <p className="dispatch-column-empty">No jobs in this stage</p>}</div></section>
       })}</div></div>
-    </> : <div className="dispatch-list-wrap"><table className="dispatch-list"><caption className="dispatch-sr-only">Jobs for {fmtDate(day)}</caption><thead><tr><th>Pickup</th><th>Client & route</th><th>Driver / vehicle</th><th>Status</th><th>Actions</th></tr></thead><tbody>{visible.map(trip => <tr key={trip.id}><td data-label="Pickup"><strong>{pickupTime(trip)}</strong><small>{trip.slip_no || trip.voucher_no || trip.flight_no || '—'}</small></td><td data-label="Client & route"><strong>{trip.client_name}</strong><span>{trip.pickup || 'Pickup to confirm'} → {trip.dropoff || 'Destination to confirm'}</span><small>{[contractorName(trip.contractor_id), orgName(trip.organization_id)].filter(Boolean).join(' · ') || 'Direct booking'}</small></td><td data-label="Driver / vehicle"><strong>{driverName(trip.driver_id) || 'Unassigned'}</strong><span>{plate(trip.vehicle_id) || 'Vehicle to confirm'}</span></td><td data-label="Status"><span className="dispatch-status" style={{ color: STAGE_COLORS[trip.status] }}>{LABELS[trip.status]}</span></td><td data-label="Actions"><details className="dispatch-row-actions"><summary>{trip.status === 'booked' ? 'Assign job' : trip.status === 'completed' ? 'Job details' : 'Manage job'}</summary><JobActions trip={trip} {...commonActions}/></details></td></tr>)}</tbody></table></div>}
+    </> : <div className="dispatch-list-wrap"><table className="dispatch-list"><caption className="dispatch-sr-only">Jobs for {fmtDate(day)}</caption><thead><tr><th>Pickup</th><th>Client & route</th><th>Driver / vehicle</th><th>Status</th><th>Actions</th></tr></thead><tbody>{visible.map(trip => <tr key={trip.id}><td data-label="Pickup"><strong>{pickupTime(trip)}</strong><small>{trip.slip_no || trip.voucher_no || trip.flight_no || '—'}</small></td><td data-label="Client & route"><strong>{trip.client_name}</strong><span>{trip.pickup || 'Pickup to confirm'} → {trip.dropoff || 'Destination to confirm'}</span><small>{[contractorName(trip.contractor_id), orgName(trip.organization_id)].filter(Boolean).join(' · ') || 'Direct booking'}</small></td><td data-label="Driver / vehicle"><strong>{driverName(trip.driver_id) || 'Unassigned'}</strong><span>{plate(trip.vehicle_id) || 'Vehicle to confirm'}</span></td><td data-label="Status"><span className="dispatch-status" style={{ color: STAGE_COLORS[trip.status] }}>{LABELS[trip.status]}</span></td><td data-label="Actions"><details className="dispatch-row-actions"><summary>{trip.status === 'booked' ? 'Assign job' : trip.status === 'completed' ? 'Job details' : 'Manage job'}</summary><JobActions trip={trip} {...commonActions} onMoved={moved.mark}/></details></td></tr>)}</tbody></table></div>}
   </div>
 }
 
 function pickupTime(trip: Trip) { return trip.pickup_time ? `${trip.pickup_time} EAT` : trip.flight_time ? `${fmtTime(trip.flight_time)} EAT` : 'Time to confirm' }
 
-function JobActions({ trip, lookups, busyDrivers, busyVehicles }: { trip: Trip; lookups: Lookups; busyDrivers: string[]; busyVehicles: string[] }) {
+function JobActions({ trip, lookups, busyDrivers, busyVehicles, onMoved }: { trip: Trip; lookups: Lookups; busyDrivers: string[]; busyVehicles: string[]; onMoved: (id: string) => void }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
@@ -130,6 +133,7 @@ function JobActions({ trip, lookups, busyDrivers, busyVehicles }: { trip: Trip; 
       try {
         await setTripStatus(form)
         toast.success(`Job ${LABELS[next as TripStatus].toLowerCase()}.`)
+        onMoved(trip.id)
         router.refresh()
       } catch (failure) {
         setError(failure instanceof Error ? failure.message : 'Could not update this job. Please try again.')

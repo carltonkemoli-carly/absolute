@@ -33,7 +33,7 @@ export default async function SupplierStatementPage({
     <div className="statement-page">
       <StatementActions backHref={`/suppliers?c=${encodeURIComponent(id)}`} allHref={showAll ? base : `${base}?all=1`} showAll={showAll} message={message} />
 
-      <div className="invoice-sheet card statement-sheet">
+      <div className="invoice-sheet card statement-sheet m-rise">
         <header className="statement-head">
           <div>
             <div className="statement-company">{company.name}</div>
@@ -56,7 +56,7 @@ export default async function SupplierStatementPage({
           <p className="statement-empty">{showAll ? `No invoices have been raised for ${supplier.name}.` : `Nothing is owed by ${supplier.name}. Every invoice is settled.`}</p>
         ) : (
           <>
-            <section className="statement-summary" aria-label="Summary">
+            <section className="statement-summary m-stagger" aria-label="Summary">
               <div><span>{showAll ? 'Billed' : 'Billed on these invoices'}</span><strong>{kes(statement.billed)}</strong></div>
               <div><span>Received</span><strong>{kes(statement.paid)}</strong></div>
               <div><span>Balance due</span><strong>{kes(statement.owed)}</strong></div>

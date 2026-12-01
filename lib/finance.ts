@@ -120,6 +120,18 @@ function finalise(v: {
   }
 }
 
+// A hire fee and a wage run are charged for the whole month on the first of it,
+// while fares arrive day by day. Early in a month the two are not comparable,
+// and a margin worked out from them is noise: one day into December a full
+// month of hire against one day of fares reads as a 900% loss. So a margin is
+// only offered when the month is over, or when the result is at least within
+// the size of the revenue itself.
+export function marginIsMeaningful(pl: PL, monthStillRunning: boolean): boolean {
+  if (pl.netRevenue <= 0) return false
+  if (!monthStillRunning) return true
+  return Math.abs(pl.margin) <= 1
+}
+
 // Join a list the way a person writes one: "fuel, hire & servicing".
 export function listCosts(items: string[]): string {
   if (items.length === 0) return 'nothing yet'

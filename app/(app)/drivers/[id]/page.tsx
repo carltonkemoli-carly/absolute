@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import MonthNav from '@/components/MonthNav'
 import Sparkline from '@/components/Sparkline'
+import Reveal from '@/components/Reveal'
 import { PageHeader, KpiCard, Badge } from '@/components/ui'
 import { requireOperations, canSeeFinance } from '@/lib/auth'
 import { listDocuments, listDrivers, listTrips, listVehicles } from '@/lib/db'
@@ -63,7 +64,7 @@ export default async function DriverRecordPage({
         action={<div className="driver-head-actions"><MonthNav year={year} month={month} /><Link className="btn-ghost" href="/drivers">← All drivers</Link></div>}
       />
 
-      <div className="grid-stats driver-kpis">
+      <div className="grid-stats driver-kpis m-stagger">
         <KpiCard
           label={`Completed trips, ${monthName}`} value={String(now.completed)}
           delta={change(now.completed, before.completed)} deltaNote={partial ? 'vs same point last month' : 'vs last month'}
@@ -81,7 +82,7 @@ export default async function DriverRecordPage({
         </p>
       )}
 
-      <div className="driver-grid">
+      <Reveal className="driver-grid">
         <section className="card driver-panel" aria-labelledby="driver-trips">
           <header><h2 id="driver-trips">Trips in {monthName}</h2><Link href={tripMonthHref(selected.start)}>All trips →</Link></header>
           {monthTrips.length === 0 ? <p className="driver-empty">No trips are tagged to {driver.name.split(' ')[0]} this month.</p> : (
@@ -111,7 +112,7 @@ export default async function DriverRecordPage({
                 {now.vehicles.map((entry) => (
                   <li key={entry.id}>
                     <Link href={`/vehicles/${encodeURIComponent(entry.id)}`}>{plate(entry.id)}</Link>
-                    <span className="driver-bar"><i style={{ width: `${(entry.trips / now.vehicles[0].trips) * 100}%` }} /></span>
+                    <span className="driver-bar"><i className="m-grow-x" style={{ width: `${(entry.trips / now.vehicles[0].trips) * 100}%` }} /></span>
                     <b>{entry.trips}</b>
                   </li>
                 ))}
@@ -146,7 +147,7 @@ export default async function DriverRecordPage({
             </dl>
           </section>
         </div>
-      </div>
+      </Reveal>
     </div>
   )
 }

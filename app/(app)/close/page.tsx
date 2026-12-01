@@ -49,7 +49,7 @@ export default async function MonthClosePage({ searchParams }: { searchParams: P
     <div className="close-page">
       <PageHeader title="Month close" subtitle="Is this month's profit complete enough to trust?" action={<MonthNav year={year} month={month} />} />
 
-      <section className="card close-verdict" data-tone={verdict.tone} aria-live="polite">
+      <section className="card close-verdict m-rise" data-tone={verdict.tone} aria-live="polite">
         <span className="close-mark" aria-hidden="true">{verdict.tone === 'ok' ? '✓' : summary.bad ? '!' : '·'}</span>
         <div>
           <h2>{verdict.title}</h2>
@@ -57,7 +57,7 @@ export default async function MonthClosePage({ searchParams }: { searchParams: P
         </div>
       </section>
 
-      <div className="grid-stats close-kpis">
+      <div className="grid-stats close-kpis m-stagger">
         <KpiCard label="Earned revenue" value={kes(pl.revenue)} sub={pl.express > 0 ? `${kes(pl.netRevenue)} fares + ${kes(pl.express)} tolls` : 'Completed trips only'} />
         <KpiCard label="Costs recorded" value={kes(pl.costs)} sub={pl.loggedCosts.length ? pl.loggedCosts.join(', ') : 'None yet'} />
         <KpiCard label={headline.label} value={kes(pl.net)} tone={pl.net < 0 ? 'var(--danger)' : summary.ready ? 'var(--ok)' : 'var(--gold)'} sub={pl.netRevenue > 0 ? `${(pl.margin * 100).toFixed(1)}% of fares${summary.ready ? '' : ', not final'}` : headline.hint} />
@@ -66,13 +66,13 @@ export default async function MonthClosePage({ searchParams }: { searchParams: P
       {todo.length > 0 && (
         <section aria-labelledby="close-todo">
           <h2 id="close-todo" className="close-heading">To do</h2>
-          <ul className="close-list">{todo.map((check) => <CheckRow key={check.key} check={check} />)}</ul>
+          <ul className="close-list m-stagger">{todo.map((check) => <CheckRow key={check.key} check={check} />)}</ul>
         </section>
       )}
       {done.length > 0 && (
         <section aria-labelledby="close-done">
           <h2 id="close-done" className="close-heading">Done</h2>
-          <ul className="close-list">{done.map((check) => <CheckRow key={check.key} check={check} />)}</ul>
+          <ul className="close-list m-stagger">{done.map((check) => <CheckRow key={check.key} check={check} />)}</ul>
         </section>
       )}
     </div>

@@ -30,7 +30,7 @@ export default function Sparkline({
 
   return (
     <div role="img" aria-label={label ?? 'Trend'} style={{ position: 'relative', height, marginRight: 4 }}>
-      <svg width="100%" height={height} viewBox={`0 0 ${W} ${height}`} preserveAspectRatio="none" style={{ display: 'block', overflow: 'visible' }}>
+      <svg width="100%" height={height} viewBox={`0 0 ${W} ${height}`} preserveAspectRatio="none" style={{ display: 'block', overflow: 'visible' }} className="m-spark">
         {lo < 0 && <line x1="0" x2={W} y1={y(0)} y2={y(0)} style={{ stroke: 'var(--border-med)' }} strokeWidth="1" strokeDasharray="2 3" vectorEffect="non-scaling-stroke" />}
         <path d={area} style={{ fill: color, opacity: 0.11 }} />
         <path d={partial ? path(0, last - 1) : line} {...stroke} style={{ stroke: color }} />

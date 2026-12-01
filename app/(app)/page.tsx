@@ -2,10 +2,12 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import MonthNav from '@/components/MonthNav'
 import QuickActions from '@/components/QuickActions'
+import SetupGuide from '@/components/SetupGuide'
+import Reveal from '@/components/Reveal'
 import Sparkline from '@/components/Sparkline'
 import { PageHeader, KpiCard } from '@/components/ui'
 import { requireProfile, canSeeFinance } from '@/lib/auth'
-import { listTrips, listFuel, listVehicles, listDrivers, listContractors, listDocuments, listServices, listExpenses, listInvoices, listUnassignedTrips } from '@/lib/db'
+import { listTrips, listFuel, listVehicles, listDrivers, listContractors, listDocuments, listServices, listExpenses, listInvoices, listUnassignedTrips, listRoutes } from '@/lib/db'
 import { buildAttention } from '@/lib/attention'
 import { buildAlerts } from '@/lib/alerts'
 import { CHART_COLORS, STATUS_COLORS } from '@/lib/chart'
@@ -14,7 +16,8 @@ import { monthRange, kes, MONTH_NAMES } from '@/lib/format'
 import { nairobiToday } from '@/lib/nairobi-date'
 import { shiftCalendarDay } from '@/lib/record-search'
 import { stickyPeriod } from '@/lib/period'
-import { isEarnedTrip, periodPL, profitHeadline } from '@/lib/finance'
+import { setupState } from '@/lib/setup'
+import { isEarnedTrip, marginIsMeaningful, periodPL, profitHeadline } from '@/lib/finance'
 import type { Trip } from '@/lib/types'
 import './dashboard.css'
 
@@ -36,13 +39,22 @@ export default async function DashboardPage({
   const windowStart = monthRange(year, month - (MONTHS_BACK - 1)).start
   const today = nairobiToday()
   const monthName = MONTH_NAMES[month]
+  const daysInMonth = Number(selected.end.slice(8, 10))
 
-  const [winTrips, winFuel, winExpenses, services, vehicles, drivers, contractors, documents, invoices, pending, recentTrips] = await Promise.all([
+  const [winTrips, winFuel, winExpenses, services, vehicles, drivers, contractors, documents, invoices, pending, recentTrips, routes] = await Promise.all([
     listTrips(windowStart, selected.end), listFuel(windowStart, selected.end), listExpenses(windowStart, selected.end),
     listServices(), listVehicles(), listDrivers(), listContractors(), listDocuments(), listInvoices(), listUnassignedTrips(1),
     // Same 60-day window Receivables uses, so "not yet invoiced" agrees on both pages.
-    listTrips(shiftCalendarDay(today, -60), today),
+    listTrips(shiftCalendarDay(today, -60), today), listRoutes(),
   ])
+
+  // While the system is still being filled in, the figures below are all zero
+  // and say nothing. Lead with what to do instead.
+  const setup = setupState({
+    vehicles: vehicles.length, drivers: drivers.length, routes: routes.length,
+    trips: winTrips.length, fuel: winFuel.length,
+    wagedDrivers: drivers.filter((driver) => Number(driver.monthly_wage) > 0).length,
+  })
 
   const sum = <T,>(rows: T[], f: (row: T) => number) => rows.reduce((s, row) => s + (Number(f(row)) || 0), 0)
   const inRange = (date: string, start: string, end: string) => date >= start && date <= end
@@ -79,7 +91,6 @@ export default async function DashboardPage({
   const AGING_COLORS = [CHART_COLORS[0], STATUS_COLORS.warn, CHART_COLORS[5], STATUS_COLORS.bad]
 
   // ---- Trips by day ----
-  const daysInMonth = Number(selected.end.slice(8, 10))
   const days = Array.from({ length: daysInMonth }, (_, index) => {
     const date = `${selected.start.slice(0, 8)}${String(index + 1).padStart(2, '0')}`
     const onDay = trips.filter((trip) => trip.trip_date === date && trip.status !== 'cancelled')
@@ -101,6 +112,11 @@ export default async function DashboardPage({
   const profit = Math.max(0, pl.net)
   const barTotal = Math.max(pl.netRevenue, pl.costs, 1)
   const share = (value: number) => (pl.netRevenue > 0 ? `${Math.round((value / pl.netRevenue) * 100)}%` : '—')
+  // Whole-month charges against part of a month's fares: say so rather than
+  // letting a 684% cost share look like a mistake.
+  const earlyInMonth = partial && pl.costs > pl.netRevenue && pl.netRevenue > 0
+  const showMargin = marginIsMeaningful(pl, partial)
+  const daysSoFar = partial ? Number(today.slice(8, 10)) : daysInMonth
 
   // ---- Suppliers and vehicles this month ----
   const bySupplier = rank(earned, (trip) => trip.contractor_id ?? '', (id) => contractors.find((c) => c.id === id)?.name ?? 'Direct / no supplier')
@@ -134,26 +150,28 @@ export default async function DashboardPage({
     <div className="dash">
       <PageHeader title="Dashboard" subtitle={subtitle} action={<MonthNav year={year} month={month} />} />
 
-      <div className="dash-kpis">
+      {setup.show && <SetupGuide state={setup} />}
+
+      <div className="dash-kpis m-stagger">
         <KpiCard
-          label="Earned revenue" value={kes(pl.revenue)} tone="var(--accent)"
+          label="Earned revenue" value={kes(pl.revenue)} tone="var(--accent)" count={{ to: pl.revenue, format: 'kes' }}
           delta={revenueChange} deltaNote={compareNote}
           sub={pl.express > 0 ? `${kes(pl.netRevenue)} fares + ${kes(pl.express)} tolls` : revenueChange === null ? 'Completed trips only' : undefined}
           chart={<Sparkline values={series.map((m) => m.pl.revenue)} label="Revenue, last six months" partial={partial} />}
         />
         <KpiCard
-          label={headline.label} value={kes(pl.net)} tone={pl.net < 0 ? 'var(--danger)' : pl.costsComplete ? 'var(--ok)' : 'var(--gold)'}
-          sub={pl.netRevenue > 0 ? `${(pl.margin * 100).toFixed(1)}% of fares` : headline.hint}
+          label={headline.label} value={kes(pl.net)} tone={pl.net < 0 ? 'var(--danger)' : pl.costsComplete ? 'var(--ok)' : 'var(--gold)'} count={{ to: pl.net, format: 'kes' }}
+          sub={showMargin ? `${(pl.margin * 100).toFixed(1)}% of fares` : pl.netRevenue > 0 ? `Day ${daysSoFar} of ${daysInMonth} · too early for a margin` : headline.hint}
           chart={<Sparkline values={series.map((m) => m.pl.net)} color={pl.net < 0 ? 'var(--danger)' : 'var(--chart-good)'} label="Profit, last six months" partial={partial} />}
         />
         <KpiCard
-          label="Completed trips" value={String(earned.length)}
+          label="Completed trips" value={String(earned.length)} count={{ to: earned.length, format: 'number' }}
           delta={tripsChange} deltaNote={compareNote}
           sub={open.length > 0 ? `${open.length} still open this month` : tripsChange === null ? 'This month' : undefined}
           chart={<Sparkline values={series.map((m) => m.completed)} color="var(--chart-7)" label="Completed trips, last six months" partial={partial} />}
         />
         <KpiCard
-          label="Owed to you" value={kes(outstanding)} tone={overdue > 0 ? 'var(--danger)' : outstanding > 0 ? 'var(--gold)' : 'var(--ink)'}
+          label="Owed to you" value={kes(outstanding)} count={{ to: outstanding, format: 'kes' }} tone={overdue > 0 ? 'var(--danger)' : outstanding > 0 ? 'var(--gold)' : 'var(--ink)'}
           href="/receivables"
           sub={overdue > 0 ? `${kes(overdue)} overdue · all dates` : outstanding > 0 ? 'Nothing overdue · all dates' : 'Everything collected'}
           chart={outstanding > 0 ? (
@@ -177,7 +195,7 @@ export default async function DashboardPage({
         </div>
       )}
 
-      <div className="dash-row dash-row-wide">
+      <Reveal className="dash-row dash-row-wide">
         <section className="card dash-panel" aria-labelledby="dash-days">
           <header className="dash-panel-head">
             <h2 id="dash-days">Trips by day</h2>
@@ -190,7 +208,7 @@ export default async function DashboardPage({
                   title={`${day.day} ${monthName}: ${day.done} completed${day.open ? `, ${day.open} still open` : ''}`}
                   aria-label={`${day.day} ${monthName}: ${day.done} completed, ${day.open} still open`}>
                   <span className="dash-day-track">
-                    <span className="dash-day-bar" style={{ height: `${day.total ? Math.max(6, (day.total / dayMax) * 100) : 0}%` }}>
+                    <span className="dash-day-bar m-grow-y" style={{ height: `${day.total ? Math.max(6, (day.total / dayMax) * 100) : 0}%`, animationDelay: `${Math.min(day.day * 14, 420)}ms` }}>
                       {day.open > 0 && <i style={{ flex: day.open, background: 'var(--chart-1)' }} />}
                       {day.done > 0 && <i style={{ flex: day.done, background: 'var(--chart-good)' }} />}
                     </span>
@@ -215,7 +233,7 @@ export default async function DashboardPage({
           {queue.length === 0 ? (
             <p className="dash-quiet">Nothing is waiting on you.</p>
           ) : (
-            <ul className="dash-queue">
+            <ul className="dash-queue m-stagger">
               {queue.slice(0, 7).map((item, index) => (
                 <li key={index}>
                   <Link href={item.href}>
@@ -228,9 +246,9 @@ export default async function DashboardPage({
             </ul>
           )}
         </section>
-      </div>
+      </Reveal>
 
-      <div className="dash-row">
+      <Reveal className="dash-row">
         <section className="card dash-panel" aria-labelledby="dash-money">
           <header className="dash-panel-head">
             <h2 id="dash-money">Where the fares went</h2>
@@ -241,8 +259,8 @@ export default async function DashboardPage({
           ) : (
             <>
               <div className="dash-stack" role="img" aria-label="Fares split between recorded costs and what is left">
-                {costs.map((cost) => <i key={cost.label} style={{ width: `${(cost.value / barTotal) * 100}%`, background: cost.color }} title={`${cost.label}: ${kes(cost.value)}`} />)}
-                {profit > 0 && <i style={{ width: `${(profit / barTotal) * 100}%`, background: 'var(--chart-good)' }} title={`Left over: ${kes(profit)}`} />}
+                {costs.map((cost, index) => <i key={cost.label} className="m-grow-x" style={{ width: `${(cost.value / barTotal) * 100}%`, background: cost.color, animationDelay: `${index * 60}ms` }} title={`${cost.label}: ${kes(cost.value)}`} />)}
+                {profit > 0 && <i className="m-grow-x" style={{ width: `${(profit / barTotal) * 100}%`, background: 'var(--chart-good)', animationDelay: `${costs.length * 60}ms` }} title={`Left over: ${kes(profit)}`} />}
               </div>
               <ul className="dash-lines">
                 {costs.map((cost) => (
@@ -254,6 +272,9 @@ export default async function DashboardPage({
                   <div><i style={{ background: pl.net < 0 ? 'var(--chart-bad)' : 'var(--chart-good)' }} /><span>{pl.net < 0 ? 'Shortfall' : 'Left after recorded costs'}</span><b style={{ color: pl.net < 0 ? 'var(--danger)' : undefined }}>{kes(pl.net)}</b><em>{share(pl.net)}</em></div>
                 </li>
               </ul>
+              {earlyInMonth && (
+                <p className="dash-note">Vehicle hire and wages are charged for the whole month on the first, so {daysSoFar} {daysSoFar === 1 ? 'day' : 'days'} in they are larger than the fares earned so far. This evens out as the month runs.</p>
+              )}
               {!pl.costsComplete && pl.revenue > 0 && (
                 <p className="dash-note">No wages are recorded for {monthName}, so the amount left is before wages. <Link href="/expenses">Record wages →</Link></p>
               )}
@@ -274,7 +295,7 @@ export default async function DashboardPage({
                 {aging.map((bucket, index) => (
                   <li key={bucket.key}>
                     <span>{bucket.label}</span>
-                    <span className="dash-aging-bar"><i style={{ width: `${bucket.amount > 0 ? Math.max(2, (bucket.amount / agingMax) * 100) : 0}%`, background: AGING_COLORS[index] }} /></span>
+                    <span className="dash-aging-bar"><i className="m-grow-x" style={{ width: `${bucket.amount > 0 ? Math.max(2, (bucket.amount / agingMax) * 100) : 0}%`, background: AGING_COLORS[index], animationDelay: `${index * 70}ms` }} /></span>
                     <b>{kes(bucket.amount)}</b>
                     <em>{bucket.count || '—'}</em>
                   </li>
@@ -293,9 +314,9 @@ export default async function DashboardPage({
             </>
           )}
         </section>
-      </div>
+      </Reveal>
 
-      <div className="dash-row">
+      <Reveal className="dash-row">
         <section className="card dash-panel" aria-labelledby="dash-suppliers">
           <header className="dash-panel-head">
             <h2 id="dash-suppliers">Revenue by supplier</h2>
@@ -314,7 +335,7 @@ export default async function DashboardPage({
             <p className="dash-note">{plural(untagged, 'completed trip')} {untagged === 1 ? 'has' : 'have'} no vehicle, so {untagged === 1 ? 'it is' : 'they are'} missing from this list. <Link href="/trips">Tag trips →</Link></p>
           )}
         </section>
-      </div>
+      </Reveal>
 
       <QuickActions />
     </div>
@@ -344,7 +365,7 @@ function RankList({ rows, total, empty, color }: { rows: Ranked[]; total: number
       {rows.slice(0, 6).map((row) => (
         <li key={row.key} title={`${plural(row.trips, 'trip')} · ${total > 0 ? Math.round((row.revenue / total) * 100) : 0}% of revenue`}>
           <span>{row.label}</span>
-          <span className="dash-rank-bar"><i style={{ width: `${Math.max(2, (row.revenue / max) * 100)}%`, background: color }} /></span>
+          <span className="dash-rank-bar"><i className="m-grow-x" style={{ width: `${Math.max(2, (row.revenue / max) * 100)}%`, background: color }} /></span>
           <b>{kes(row.revenue)}</b>
           <em>{plural(row.trips, 'trip')}</em>
         </li>
