@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { saveRecord, deleteRecord } from '@/lib/db'
+import { saveRecord, deleteRecord, assertDeletable } from '@/lib/db'
 import { requireOperations, canSeeFinance } from '@/lib/auth'
 
 export async function saveDriver(formData: FormData) {
@@ -33,7 +33,9 @@ export async function saveDriver(formData: FormData) {
 export async function deleteDriver(formData: FormData) {
   await requireOperations()
   const id = String(formData.get('id') || '')
-  if (id) await deleteRecord('drivers', id)
+  if (!id) return
+  await assertDeletable('driver', id, String(formData.get('name') || ''))
+  await deleteRecord('drivers', id)
   revalidatePath('/drivers')
 }
 

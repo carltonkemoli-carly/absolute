@@ -1,0 +1,225 @@
+/* ===========================================================================
+   One print system for everything that gets handed in.
+
+   Before this, printing was improvised per page: three different inline
+   `window.print()` buttons, an inline <style> tag inside Reports, no paper
+   size, and tables that lost their header row the moment they crossed onto a
+   second sheet — so page 2 of a fuel schedule was a column of numbers with
+   nothing saying what they were. An accountant, a bank or the KRA reads these
+   on paper, and a page that does not say whose business it is, what period it
+   covers and which page of how many it is, is a page they have to come back
+   and ask about.
+
+   This file is imported once, in the root layout, so every page in the app
+   prints to the same paper with the same rules. It only ever applies inside
+   `@media print`: nothing here can change the screen.
+
+   The pieces:
+     @page             A4 with real margins, and the running foot.
+     Chrome            everything that is navigation, not content, goes.
+     Ink               screen surfaces and shadows flatten to paper.
+     Pagination        headers repeat, rows and cards do not split.
+     .print-doc        wrapper that adds the running head and foot.
+   =========================================================================== */
+
+@page {
+  size: A4;
+  /* Room at the foot for the running footer, which is positioned into it. */
+  margin: 14mm 13mm 18mm;
+}
+
+/* Print-only blocks (the letterhead on a page that has a screen header of its
+   own) are simply absent from the screen. */
+.print-only {
+  display: none;
+}
+
+/* The frame PrintSheet wraps a document in. On screen it must be completely
+   invisible as a table — no borders, no cell padding, no table layout getting
+   in the way of the page's own grid — so it is reset to plain blocks. Print
+   turns it back into a table, which is what makes its head and foot repeat on
+   every sheet. */
+.print-frame,
+.print-frame > tbody,
+.print-frame > tbody > tr,
+.print-frame > tbody > tr > td {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-spacing: 0;
+}
+
+/* The running head and foot exist only on paper. */
+.print-run-head,
+.print-run-foot {
+  display: none;
+}
+
+/* The print control itself, so a "Print / Save PDF" button is the same object
+   on every page instead of three sets of inline styles. */
+.print-trigger {
+  padding: 7px 14px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+@media print {
+  /* ---- Chrome: navigation is not content --------------------------------- */
+  .app-sidebar,
+  .mobile-topbar,
+  .sidebar-backdrop,
+  .workspace-topbar,
+  .workspace-demo-banner,
+  .workspace-app-panel,
+  .workspace-sidebar,
+  .workspace-backdrop,
+  .workspace-tabs,
+  .cmdk-backdrop,
+  .cmdk-dialog,
+  .dg-backdrop,
+  .dg-dialog,
+  .no-print {
+    display: none !important;
+  }
+
+  /* The app scrolls inside .app-main on screen. On paper nothing scrolls:
+     a clipped container prints one screenful and silently drops the rest. */
+  html,
+  body,
+  .app-main,
+  .workspace-layout,
+  .workspace-main {
+    max-height: none !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+  .page-pad,
+  .workspace-page-pad {
+    padding: 0 !important;
+    max-width: none !important;
+  }
+
+  /* ---- Ink: paper is white and has no shadows ---------------------------- */
+  html {
+    /* Figures are the point; let the browser print the colours we chose for
+       them rather than its own washed-out approximations. */
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  body {
+    background: #fff !important;
+    color: #111 !important;
+    font-size: 10.5pt;
+    line-height: 1.45;
+  }
+  .card,
+  .panel,
+  .invoice-sheet,
+  .pack-section,
+  .surface,
+  [class*='-card'],
+  [class*='-panel'] {
+    box-shadow: none !important;
+    background: #fff !important;
+  }
+  .invoice-sheet,
+  .paper {
+    border: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+  }
+  a {
+    color: inherit !important;
+    text-decoration: none !important;
+  }
+
+  /* ---- Pagination -------------------------------------------------------- */
+  /* The fix that matters most: a table head is a *head*, so the browser
+     repeats it at the top of every page the table runs onto. */
+  thead {
+    display: table-header-group;
+  }
+  tfoot {
+    display: table-footer-group;
+  }
+  table {
+    break-inside: auto;
+    width: 100% !important;
+  }
+  /* A row split across the fold is unreadable; a figure half on each page is
+     worse than a slightly shorter page. */
+  tr,
+  img,
+  figure,
+  .pack-tie,
+  .pack-declaration,
+  .stat,
+  .kpi {
+    break-inside: avoid;
+  }
+  /* A heading alone at the foot of a page is a heading on the wrong page. */
+  h1, h2, h3, h4, caption, thead {
+    break-after: avoid;
+  }
+  h2, h3 {
+    break-inside: avoid;
+  }
+  /* Each schedule of a hand-in starts its own sheet, so the pack can be
+     split and filed section by section. */
+  .print-break-before {
+    break-before: page;
+  }
+
+  /* ---- The running head and foot ----------------------------------------- */
+  /* PrintSheet lays the whole document out as a one-cell table. A browser
+     repeats a table's thead and tfoot on every page the table spans — the
+     same mechanism as a schedule's column headings — so this is what puts the
+     company name on page 4 of a pack. `position: fixed` looks like the
+     obvious answer here and is not: Chromium paints a fixed element on one
+     sheet only. */
+  .print-frame {
+    display: table;
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .print-frame > tbody,
+  .print-frame > tbody > tr,
+  .print-frame > tbody > tr > td {
+    display: revert;
+    padding: 0;
+    border: 0;
+  }
+  .print-run-head {
+    display: table-header-group;
+  }
+  .print-run-foot {
+    display: table-footer-group;
+  }
+  .print-run-head th,
+  .print-run-foot td {
+    /* The app stripes table rows; the running head is not a data row. */
+    background: none !important;
+    padding: 0 0 4px;
+    font-size: 8pt;
+    font-weight: 400;
+    letter-spacing: 0.04em;
+    text-align: left;
+    color: #555 !important;
+    border: 0;
+  }
+  .print-run-head th {
+    text-transform: uppercase;
+    border-bottom: 0.5pt solid #bbb;
+  }
+  .print-run-foot td {
+    padding: 4px 0 0;
+    border-top: 0.5pt solid #bbb;
+  }
+  /* A document's own letterhead keeps its place at the top of page one. */
+  .ph {
+    break-after: avoid;
+    break-inside: avoid;
+  }
+}

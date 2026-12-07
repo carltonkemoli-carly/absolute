@@ -1,13 +1,15 @@
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
+import Letterhead from '@/components/Letterhead'
 import { PageHeader, StatCard, Card, Section } from '@/components/ui'
 import PrintButton from '@/components/PrintButton'
+import PrintSheet from '@/components/PrintSheet'
 import DataTable from '@/components/DataTable'
 import { Bars } from '@/components/Bars'
 import SegmentDonut from '@/components/SegmentDonut'
 import { topSegments } from '@/lib/chart'
 import { requireProfile, canSeeFinance } from '@/lib/auth'
-import { listTrips, listOrganizations } from '@/lib/db'
+import { getCompany, listTrips, listOrganizations } from '@/lib/db'
 import { kes, kesPlain, fmtDate, isoDate } from '@/lib/format'
 import { isEarnedTrip } from '@/lib/finance'
 
@@ -18,7 +20,7 @@ export default async function ClientsPage() {
   if (!canSeeFinance(profile.role)) redirect('/trips')
 
   const today = isoDate(new Date())
-  const [allTrips, orgs] = await Promise.all([listTrips('2000-01-01', today), listOrganizations()])
+  const [allTrips, orgs, company] = await Promise.all([listTrips('2000-01-01', today), listOrganizations(), getCompany()])
   const trips = allTrips.filter(isEarnedTrip)
   const sum = <T,>(a: T[], f: (x: T) => number) => a.reduce((s, x) => s + f(x), 0)
   const totalRev = sum(trips, (t) => Number(t.amount) || 0)
@@ -45,8 +47,11 @@ export default async function ClientsPage() {
   const daysSince = (d: string | null) => (d ? Math.round((Date.parse(today) - Date.parse(d)) / 86400000) : null)
 
   return (
-    <>
-      <PageHeader title="Clients" action={<PrintButton />} />
+    <PrintSheet company={company} document="Client list" period={`to ${fmtDate(today)}`}>
+      <PageHeader title="Clients" action={<PrintButton />} className="no-print" />
+      <div className="print-only">
+        <Letterhead company={company} title="Client list" subtitle={`All records to ${fmtDate(today)}`} />
+      </div>
 
       <Section title="This month">
         <div className="grid-stats">
@@ -95,6 +100,6 @@ export default async function ClientsPage() {
         } },
       ]} />
       <p style={{ fontSize: 12.5, color: 'var(--ink3)', marginTop: 10 }}>Red = no trip in 45+ days.</p>
-    </>
+    </PrintSheet>
   )
 }

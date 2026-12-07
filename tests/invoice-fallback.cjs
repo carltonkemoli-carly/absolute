@@ -41,6 +41,8 @@ const load = (db, options) => compile('lib/db.ts', {
   '@/lib/supabase/server': { createClient: async () => fakeSupabase(db, options) },
   '@/lib/devmode': { DEV_MODE: false }, '@/lib/types': { DEFAULT_COMPANY: {} },
   '@/lib/dispatch-rules': compile('lib/dispatch-rules.ts', {}), '@/lib/payments': compile('lib/payments.ts', {}),
+  // The real delete guard, so a stub cannot hide a change in what it refuses.
+  '@/lib/delete-impact': compile('lib/delete-impact.ts', {}),
   '@/lib/devstore': { loadStore() { throw new Error('demo store must not be used') }, saveStore() {}, uid: () => 'x' },
 })
 const trip = (id, extra = {}) => ({ id, status: 'completed', invoice_id: null, ...extra })

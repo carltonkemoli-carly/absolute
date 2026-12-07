@@ -352,12 +352,21 @@ label.field > span { display: block; font-size: 12px; font-weight: 500; color: v
 }
 
 /* Print: show only the invoice sheet, drop all app chrome. */
-@media print {
-  .app-sidebar, .mobile-topbar, .sidebar-backdrop, .no-print { display: none !important; }
-  .app-main { max-height: none !important; overflow: visible !important; }
-  .page-pad { padding: 0 !important; max-width: none !important; }
-  body { background: #fff !important; }
-  .invoice-sheet { border: none !important; box-shadow: none !important; padding: 0 !important; }
-  .invoice-sheet table { page-break-inside: auto; }
-  .invoice-sheet tr { page-break-inside: avoid; }
+
+/* The cluster of controls a page header carries (a period nav, a print
+   button). One class instead of the same inline flex object repeated on six
+   pages. */
+.page-header-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+/* The bar above a printable invoice: back on the left, print on the right. */
+.invoice-bar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
 }

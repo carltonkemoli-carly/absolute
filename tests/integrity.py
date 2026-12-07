@@ -175,5 +175,36 @@ grant usage on schema auth,public to authenticated,anon;
     sql((root/'lib/migration-invoice-payments.sql').read_text())
     assert sql(f"select count(*) from invoice_payments where invoice_id='{legacy}'").stdout.strip() == '1', 'rerunning the migration adds nothing'
     print('PASS: payment ledger drives amount_paid and paid_date; overpayment, zero, unknown method and office writes refused; removal reopens; cascade on delete; opening balances once')
+
+    # ---------------------------------------------------------------------
+    # Why lib/delete-impact.ts exists. This asserts the destructive schema
+    # behaviour it guards against, so if a future migration ever makes these
+    # links safe, this test fails and the guard can be relaxed on evidence
+    # rather than on a hunch.
+    # ---------------------------------------------------------------------
+    doomed = uid()
+    sql(f"insert into vehicles(id,plate,status,ownership) values('{doomed}','KDZ 999Z','active','owned');")
+    sql(f"insert into fuel_entries(fuel_date,vehicle_id,amount) values('2026-11-02','{doomed}',7400),('2026-11-09','{doomed}',6100);")
+    sql(f"insert into vehicle_services(vehicle_id,service_date,cost) values('{doomed}','2026-11-11',18000);")
+    kept = uid()
+    sql(trip(kept, date='2026-11-12', resource=doomed, status='completed', amount=9000))
+    assert sql(f"select count(*) from fuel_entries where vehicle_id='{doomed}'").stdout.strip() == '2'
+
+    costs_before = sql("select coalesce(sum(amount),0) from fuel_entries").stdout.strip()
+    sql(as_user(owner, f"delete from vehicles where id='{doomed}';"))
+
+    # The cascade: the car's fuel and servicing are gone, not merely detached.
+    assert sql(f"select count(*) from fuel_entries where vehicle_id='{doomed}'").stdout.strip() == '0', \
+        'fuel_entries.vehicle_id is on delete cascade — deleting a car destroys its fuel history'
+    assert sql(f"select count(*) from vehicle_services where vehicle_id='{doomed}'").stdout.strip() == '0', \
+        'vehicle_services.vehicle_id is on delete cascade — deleting a car destroys its servicing history'
+    assert sql("select coalesce(sum(amount),0) from fuel_entries").stdout.strip() != costs_before, \
+        'recorded costs fell, so every month that car worked in now reports more profit than it made'
+
+    # The trip survives with its revenue intact but no longer belongs to a car.
+    assert sql(f"select count(*), bool_and(vehicle_id is null) from trips where id='{kept}'").stdout.strip() == '1|t', \
+        'trips.vehicle_id is on delete set null — the fare stays and stops being attributable'
+    print('PASS: deleting a vehicle really does destroy its fuel and service history in Postgres — '
+          'the behaviour lib/delete-impact.ts refuses to let happen by accident')
 finally:
     sql(f'drop database if exists {database} with (force)', db='postgres')

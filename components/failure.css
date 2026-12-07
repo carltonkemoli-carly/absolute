@@ -1,0 +1,100 @@
+/* The screens nobody wants to see: a page that would not load, a link that
+   goes nowhere, a deployment with no database. Shared so all three read the
+   same way — plain language, no stack trace, always a way forward. */
+.fail {
+  display: grid;
+  place-items: center;
+  min-height: 62vh;
+  padding: 32px 20px;
+}
+.fail-card {
+  width: 100%;
+  max-width: 540px;
+  padding: 30px 30px 28px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.fail-card h1 {
+  margin: 14px 0 12px;
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.3;
+  color: var(--ink);
+}
+.fail-card > p {
+  margin: 0 0 11px;
+  font-size: 14px;
+  line-height: 1.62;
+  color: var(--ink-soft);
+}
+.fail-why {
+  padding: 11px 13px;
+  border-left: 2px solid var(--border-med);
+  border-radius: 0 7px 7px 0;
+  background: var(--surface2);
+  font-size: 13.2px !important;
+}
+.fail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 20px;
+}
+.fail-actions > * {
+  padding: 9px 18px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.fail-digest {
+  margin: 16px 0 0;
+  font-size: 11.5px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  color: var(--ink3, var(--ink-soft));
+}
+
+/* ---- The misconfiguration notice carries instructions, not just an apology ---- */
+.fail-fix {
+  margin-top: 20px;
+  padding: 16px 18px;
+  border: 1px solid var(--border-med);
+  border-radius: 10px;
+  background: var(--surface2);
+}
+.fail-fix h2 {
+  margin: 0 0 9px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.fail-fix ol {
+  margin: 0;
+  padding-left: 19px;
+}
+.fail-fix li {
+  margin-bottom: 7px;
+  font-size: 13.4px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+.fail-fix code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  word-break: break-all;
+}
+.fail-note {
+  margin: 13px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 12.6px;
+  line-height: 1.6;
+  color: var(--ink3, var(--ink-soft));
+}

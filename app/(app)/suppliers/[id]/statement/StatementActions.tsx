@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import toast from 'react-hot-toast'
+import PrintButton from '@/components/PrintButton'
 
 // The bar above a statement: back, show settled invoices, send a reminder, print.
 export default function StatementActions({
@@ -27,7 +28,7 @@ export default function StatementActions({
           <a className="btn-ghost statement-btn" href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noopener noreferrer">Send on WhatsApp</a>
         </>
       )}
-      <button type="button" className="btn-primary statement-btn" onClick={() => window.print()}>Print / Save PDF</button>
+      <PrintButton variant="primary" />
     </div>
   )
 }

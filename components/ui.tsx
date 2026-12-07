@@ -16,9 +16,15 @@ export function Section({ title, action, children }: { title: string; action?: R
   )
 }
 
-export function PageHeader({ title, subtitle, action }: { title: string; subtitle?: string; action?: ReactNode }) {
+export function PageHeader({ title, subtitle, action, className }: {
+  title: string
+  subtitle?: string
+  action?: ReactNode
+  /** Document pages pass "no-print": on paper the letterhead is the header. */
+  className?: string
+}) {
   return (
-    <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 22, gap: 12, flexWrap: 'wrap' }}>
+    <div className={`page-header${className ? ` ${className}` : ''}`} style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 22, gap: 12, flexWrap: 'wrap' }}>
       <div>
         <h1 className="font-display" style={{ fontSize: 26, fontWeight: 700, letterSpacing: '-0.02em', margin: 0 }}>{title}</h1>
         {subtitle && <p style={{ fontSize: 14, color: 'var(--ink2)', margin: '4px 0 0' }}>{subtitle}</p>}

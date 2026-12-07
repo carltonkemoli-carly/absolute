@@ -1,9 +1,11 @@
 import { redirect } from 'next/navigation'
+import Letterhead from '@/components/Letterhead'
 import { PageHeader } from '@/components/ui'
 import MonthNav from '@/components/MonthNav'
 import PrintButton from '@/components/PrintButton'
+import PrintSheet from '@/components/PrintSheet'
 import { requireProfile, canSeeFinance } from '@/lib/auth'
-import { listTrips, listFuel, listExpenses, listServices, listDrivers, listVehicles, listOrganizations, listContractors, listRoutes } from '@/lib/db'
+import { getCompany, listTrips, listFuel, listExpenses, listServices, listDrivers, listVehicles, listOrganizations, listContractors, listRoutes } from '@/lib/db'
 import { monthRange, MONTH_NAMES, isoDate } from '@/lib/format'
 import { isEarnedTrip, periodPL, profitHeadline } from '@/lib/finance'
 import { stickyPeriod } from '@/lib/period'
@@ -26,9 +28,9 @@ export default async function InsightsPage({
   const { start, end } = monthRange(year, month)
   const winStart = monthRange(year, month - 5).start
 
-  const [winTrips, winFuel, winExp, winSvc, drivers, vehicles, organizations, contractors, routes] = await Promise.all([
+  const [winTrips, winFuel, winExp, winSvc, drivers, vehicles, organizations, contractors, routes, company] = await Promise.all([
     listTrips(winStart, end), listFuel(winStart, end), listExpenses(winStart, end), listServices(),
-    listDrivers(), listVehicles(), listOrganizations(), listContractors(), listRoutes(),
+    listDrivers(), listVehicles(), listOrganizations(), listContractors(), listRoutes(), getCompany(),
   ])
 
   const inMonth = (d: string) => d >= start && d <= end
@@ -148,8 +150,16 @@ export default async function InsightsPage({
   const unmatchedTop = [...unmatched.values()].sort((a, b) => b.trips - a.trips).slice(0, 8)
 
   return (
-    <>
-      <PageHeader title="Insights" subtitle={`${MONTH_NAMES[month]} ${year}`} action={<div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><MonthNav year={year} month={month} /><PrintButton /></div>} />
+    <PrintSheet company={company} document="Insights" period={`${MONTH_NAMES[month]} ${year}`}>
+      <PageHeader
+        title="Insights"
+        subtitle={`${MONTH_NAMES[month]} ${year}`}
+        action={<div className="page-header-actions"><MonthNav year={year} month={month} /><PrintButton /></div>}
+        className="no-print"
+      />
+      <div className="print-only">
+        <Letterhead company={company} title="Insights" subtitle={`${MONTH_NAMES[month]} ${year}`} />
+      </div>
       <InsightsView
         period={`${MONTH_NAMES[month]} ${year}`}
         pl={{ revenue, fuel: fuelTotal, costs: pl.costs, net: pl.net, prevRev, prevLabel, fuelPct: Math.round(fleetFuelPct * 100), costsComplete: pl.costsComplete, profitLabel: headline.label, profitHint: headline.hint }}
@@ -160,6 +170,6 @@ export default async function InsightsPage({
       <div style={{ marginTop: 18 }}>
         <PricingCheck matched={matched} underRecovery={underRecovery} overCharge={overCharge} rows={priceRows} unmatched={unmatchedTop} />
       </div>
-    </>
+    </PrintSheet>
   )
 }

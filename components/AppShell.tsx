@@ -45,6 +45,7 @@ const NAV_GROUPS: NavGroup[] = [
     { href: '/goals', label: 'Targets & P&L', icon: 'goals', financeOnly: true, keywords: 'profit and loss budget quarter' },
     { href: '/payback', label: 'Vehicle payback', icon: 'payback', financeOnly: true, keywords: 'loan return on vehicle' },
     { href: '/reports', label: 'Reports', icon: 'reports', financeOnly: true, keywords: 'monthly trends print' },
+    { href: '/pack', label: 'Accounts pack', icon: 'reports', financeOnly: true, keywords: 'accountant hand in handover profit and loss schedules excel xlsx tax vat annual return audit' },
   ] },
   { title: 'Settings', description: 'Company settings and data tools', icon: 'settings', items: [
     { href: '/data-health', label: 'Data health', icon: 'health', keywords: 'checks duplicates missing' },

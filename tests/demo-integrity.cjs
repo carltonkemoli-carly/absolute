@@ -18,6 +18,7 @@ const db = compile('lib/db.ts', {
   '@/lib/supabase/server': { createClient() { throw new Error('Demo must never access Supabase') } },
   '@/lib/devmode': { DEV_MODE: true }, '@/lib/types': { DEFAULT_COMPANY: {} },
   '@/lib/dispatch-rules': rules, '@/lib/payments': payments,
+  '@/lib/delete-impact': compile('lib/delete-impact.ts', {}),
   '@/lib/devstore': { loadStore: () => store, saveStore: (s) => {store=s}, uid: () => `synthetic-${++n}` }
 })
 const trip = (id, time='10:00') => ({ id,trip_date:'2026-11-10',pickup_time:time,status:'completed',vehicle_id:'v',driver_id:null,contractor_id:'c',amount:250,invoice_id:null })

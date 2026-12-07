@@ -1,14 +1,16 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import Letterhead from '@/components/Letterhead'
 import { PageHeader, StatCard, Card, Section, EmptyState } from '@/components/ui'
 import MonthNav from '@/components/MonthNav'
 import PrintButton from '@/components/PrintButton'
+import PrintSheet from '@/components/PrintSheet'
 import SegmentDonut from '@/components/SegmentDonut'
 import { Bars } from '@/components/Bars'
 import DataTable, { type Column } from '@/components/DataTable'
 import { topSegments } from '@/lib/chart'
 import { requireProfile, canSeeFinance } from '@/lib/auth'
-import { listTrips, listContractors, listOrganizations, listInvoices, listTargets } from '@/lib/db'
+import { getCompany, listTrips, listContractors, listOrganizations, listInvoices, listTargets } from '@/lib/db'
 import { monthRange, MONTH_NAMES, kes, kesPlain, isoDate, fmtDate } from '@/lib/format'
 import { stickyPeriod } from '@/lib/period'
 import type { Contractor, Invoice, Trip } from '@/lib/types'
@@ -53,8 +55,9 @@ export default async function SuppliersPage({
   const daysInMonth = new Date(year, month + 1, 0).getDate()
   const pace = today.slice(0, 7) === ym ? Number(today.slice(8, 10)) / daysInMonth : 1
 
-  const [allWinTrips, contractors, organizations, invoices, targets] = await Promise.all([
+  const [allWinTrips, contractors, organizations, invoices, targets, company] = await Promise.all([
     listTrips(windowStart, end), listContractors(), listOrganizations(), listInvoices(), listTargets(ym),
+    getCompany(),
   ])
   const winTrips = allWinTrips.filter(isEarnedTrip)
 
@@ -98,12 +101,20 @@ export default async function SuppliersPage({
   const href = (c: string) => `/suppliers?c=${c}&y=${year}&m=${month}`
 
   return (
-    <>
+    <PrintSheet company={company} document="Suppliers" period={periodLabel}>
       <PageHeader
         title="Suppliers"
         subtitle={selected ? `${periodLabel} activity` : `${rows.length} suppliers · ${periodLabel}`}
-        action={<div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}><MonthNav year={year} month={month} /><PrintButton /></div>}
+        action={<div className="page-header-actions"><MonthNav year={year} month={month} /><PrintButton /></div>}
+        className="no-print"
       />
+      <div className="print-only">
+        <Letterhead
+          company={company}
+          title="Suppliers"
+          subtitle={selected ? `${selected.contractor.name} · ${periodLabel}` : periodLabel}
+        />
+      </div>
 
       {/* Supplier switch — plain links so the whole page stays server-rendered
           and a view can be bookmarked or shared. */}
@@ -128,7 +139,7 @@ export default async function SuppliersPage({
       ) : (
         <AllSuppliers rows={rows} pace={pace} />
       )}
-    </>
+    </PrintSheet>
   )
 }
 

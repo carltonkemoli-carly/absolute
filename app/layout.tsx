@@ -8,6 +8,8 @@ import './globals.css'
 import './workspace.css'
 import './operations-depth.css'
 import './motion.css'
+// Last, so its @media print rules win over any page stylesheet's.
+import './print.css'
 
 export const metadata: Metadata = {
   title: 'Absolute Comfort Travel · Operations',

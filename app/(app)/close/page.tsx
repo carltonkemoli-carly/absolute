@@ -1,9 +1,12 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import Letterhead from '@/components/Letterhead'
 import MonthNav from '@/components/MonthNav'
+import PrintButton from '@/components/PrintButton'
+import PrintSheet from '@/components/PrintSheet'
 import { PageHeader, KpiCard } from '@/components/ui'
 import { requireProfile, canSeeFinance } from '@/lib/auth'
-import { listDrivers, listExpenses, listFuel, listInvoices, listServices, listTrips, listVehicles } from '@/lib/db'
+import { getCompany, listDrivers, listExpenses, listFuel, listInvoices, listServices, listTrips, listVehicles } from '@/lib/db'
 import { monthCloseChecks, closeSummary, type CloseCheck } from '@/lib/month-close'
 import { monthlyPL, profitHeadline } from '@/lib/finance'
 import { kes, monthRange, MONTH_NAMES } from '@/lib/format'
@@ -22,8 +25,9 @@ export default async function MonthClosePage({ searchParams }: { searchParams: P
   const today = nairobiToday()
   const monthName = `${MONTH_NAMES[month]} ${year}`
 
-  const [trips, fuel, expenses, services, drivers, vehicles, invoices] = await Promise.all([
+  const [trips, fuel, expenses, services, drivers, vehicles, invoices, company] = await Promise.all([
     listTrips(start, end), listFuel(start, end), listExpenses(start, end), listServices(), listDrivers(), listVehicles(), listInvoices(),
+    getCompany(),
   ])
   const checks = monthCloseChecks({ trips, fuel, expenses, drivers, invoices, today })
   const summary = closeSummary(checks, today, end)
@@ -46,8 +50,19 @@ export default async function MonthClosePage({ searchParams }: { searchParams: P
       }
 
   return (
-    <div className="close-page">
-      <PageHeader title="Month close" subtitle="Is this month's profit complete enough to trust?" action={<MonthNav year={year} month={month} />} />
+    <PrintSheet company={company} document="Month close" period={monthName}>
+      <div className="close-page">
+      <PageHeader
+        title="Month close"
+        subtitle="Is this month's profit complete enough to trust?"
+        action={<div className="page-header-actions"><MonthNav year={year} month={month} /><PrintButton /></div>}
+        className="no-print"
+      />
+      {/* The close checklist is the page an accountant is handed to show what
+          was and was not reconciled, so it prints as a document. */}
+      <div className="print-only">
+        <Letterhead company={company} title="Month close" subtitle={monthName} />
+      </div>
 
       <section className="card close-verdict m-rise" data-tone={verdict.tone} aria-live="polite">
         <span className="close-mark" aria-hidden="true">{verdict.tone === 'ok' ? '✓' : summary.bad ? '!' : '·'}</span>
@@ -75,7 +90,8 @@ export default async function MonthClosePage({ searchParams }: { searchParams: P
           <ul className="close-list m-stagger">{done.map((check) => <CheckRow key={check.key} check={check} />)}</ul>
         </section>
       )}
-    </div>
+      </div>
+    </PrintSheet>
   )
 }
 

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import toast from 'react-hot-toast'
 import { Section } from '@/components/ui'
+import DeleteGuardRow from '@/components/DeleteGuardRow'
 import type { Contractor, Organization, Profile } from '@/lib/types'
 import { saveContractor, deleteContractor, saveOrganization, deleteOrganization } from './actions'
 import { setUserRole, createUser } from './user-actions'
@@ -50,10 +51,7 @@ function ContractorSection({ contractors }: { contractors: Contractor[] }) {
         {contractors.map((c) => (
           <div key={c.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderBottom: '1px solid var(--border)' }}>
             <div><strong>{c.name}</strong>{c.code && <span style={{ color: 'var(--ink3)', marginLeft: 8, fontSize: 13 }}>{c.code}</span>}</div>
-            <form action={deleteContractor} onSubmit={(e) => { if (!confirm(`Delete ${c.name}?`)) e.preventDefault() }}>
-              <input type="hidden" name="id" value={c.id} />
-              <button type="submit" style={delBtn}>Delete</button>
-            </form>
+            <DeleteGuardRow target="contractor" id={c.id} name={c.name} run={deleteContractor} />
           </div>
         ))}
         {adding ? (
@@ -81,10 +79,7 @@ function OrganizationSection({ organizations, contractors }: { organizations: Or
           {organizations.map((o) => (
             <div key={o.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '11px 16px', borderBottom: '1px solid var(--border)' }}>
               <div><strong>{o.name}</strong><span style={{ color: 'var(--ink3)', marginLeft: 8, fontSize: 13 }}>via {cname(o.contractor_id)}</span></div>
-              <form action={deleteOrganization} onSubmit={(e) => { if (!confirm(`Delete ${o.name}?`)) e.preventDefault() }}>
-                <input type="hidden" name="id" value={o.id} />
-                <button type="submit" style={delBtn}>Delete</button>
-              </form>
+              <DeleteGuardRow target="organization" id={o.id} name={o.name} run={deleteOrganization} />
             </div>
           ))}
         </div>
@@ -151,5 +146,4 @@ function UsersSection({ profiles }: { profiles: Profile[] }) {
   )
 }
 
-const delBtn: React.CSSProperties = { background: 'none', border: 'none', color: 'var(--danger)', fontWeight: 600, fontSize: 13, cursor: 'pointer', padding: 0 }
 const addRow: React.CSSProperties = { width: '100%', textAlign: 'left', padding: '13px 16px', background: 'none', border: 'none', color: 'var(--accent-mid)', fontWeight: 600, fontSize: 14, cursor: 'pointer' }

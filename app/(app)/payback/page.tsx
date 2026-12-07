@@ -1,9 +1,11 @@
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
+import Letterhead from '@/components/Letterhead'
 import { PageHeader, StatCard, Section } from '@/components/ui'
 import PrintButton from '@/components/PrintButton'
+import PrintSheet from '@/components/PrintSheet'
 import { requireProfile, canSeeFinance } from '@/lib/auth'
-import { listTrips, listFuel, listExpenses, listServices, listVehicles } from '@/lib/db'
+import { getCompany, listTrips, listFuel, listExpenses, listServices, listVehicles } from '@/lib/db'
 import { kes, fmtDate, isoDate } from '@/lib/format'
 import { OWNERSHIP_LABELS } from '@/lib/types'
 import { isEarnedTrip } from '@/lib/finance'
@@ -25,8 +27,9 @@ export default async function PaybackPage() {
   if (!canSeeFinance(profile.role)) redirect('/trips')
 
   const today = isoDate(new Date())
-  const [allTrips, fuel, expenses, services, vehicles] = await Promise.all([
+  const [allTrips, fuel, expenses, services, vehicles, company] = await Promise.all([
     listTrips('2000-01-01', today), listFuel('2000-01-01', today), listExpenses('2000-01-01', today), listServices(), listVehicles(),
+    getCompany(),
   ])
   const trips = allTrips.filter(isEarnedTrip)
   const sum = <T,>(a: T[], f: (x: T) => number) => a.reduce((s, x) => s + f(x), 0)
@@ -97,8 +100,11 @@ export default async function PaybackPage() {
   const fleetLoanBalance = sum(cards.filter((c) => c.hasLoan), (c) => c.loanBalance)
 
   return (
-    <>
-      <PageHeader title="Payback" action={<PrintButton />} />
+    <PrintSheet company={company} document="Vehicle payback" period={`to ${fmtDate(today)}`}>
+      <PageHeader title="Payback" action={<PrintButton />} className="no-print" />
+      <div className="print-only">
+        <Letterhead company={company} title="Vehicle payback" subtitle={`All records to ${fmtDate(today)}`} />
+      </div>
 
       {/* Coverage — per-car numbers are only as complete as trip attribution. */}
       <div className="card" style={{ padding: '12px 16px', marginBottom: 18, display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap',
@@ -209,7 +215,7 @@ export default async function PaybackPage() {
           </div>
         ))}
       </div>
-    </>
+    </PrintSheet>
   )
 }
 

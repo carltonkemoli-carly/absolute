@@ -1,7 +1,10 @@
 import { redirect } from 'next/navigation'
+import Letterhead from '@/components/Letterhead'
+import PrintButton from '@/components/PrintButton'
+import PrintSheet from '@/components/PrintSheet'
 import { PageHeader } from '@/components/ui'
 import { requireProfile, canSeeFinance } from '@/lib/auth'
-import { listTrips, listFuel, listServices, listExpenses, listVehicles, latestTripMonth } from '@/lib/db'
+import { getCompany, listTrips, listFuel, listServices, listExpenses, listVehicles, latestTripMonth } from '@/lib/db'
 import { monthRange, MONTH_NAMES, isoDate } from '@/lib/format'
 import { isEarnedTrip, periodPL, combinePL, type PL } from '@/lib/finance'
 import ReportsView, { type MonthRow } from './ReportsView'
@@ -21,8 +24,9 @@ export default async function ReportsPage() {
   const { start } = monthRange(first.getFullYear(), first.getMonth())
   const { end } = monthRange(base.getFullYear(), base.getMonth())
 
-  const [trips, fuel, services, expenses, vehicles] = await Promise.all([
+  const [trips, fuel, services, expenses, vehicles, company] = await Promise.all([
     listTrips(start, end), listFuel(start, end), listServices(), listExpenses(start, end), listVehicles(),
+    getCompany(),
   ])
   const input = { trips, fuel, expenses, services, vehicles }
 
@@ -67,15 +71,22 @@ export default async function ReportsPage() {
     if (prevRev > 0) delta = ((latestRow.revenue - prevRev) / prevRev) * 100
   }
 
+  const periodLabel = `${months[0]?.label ?? ''} – ${latestRow?.label ?? ''}`
+
   return (
-    <>
-      <PageHeader title="Reports" subtitle="Last 6 months" />
+    <PrintSheet company={company} document="Six-month report" period={periodLabel}>
+      <PageHeader title="Reports" subtitle="Last 6 months" action={<PrintButton />} className="no-print" />
+      {/* Printed, this is a document rather than a screen, so it gets the
+          letterhead that the screen header already provides. */}
+      <div className="print-only">
+        <Letterhead company={company} title="Six-month report" subtitle={periodLabel} />
+      </div>
       <ReportsView
         months={months}
         costsComplete={period.costsComplete}
         delta={delta}
         deltaLabel={partial ? 'vs same point last month' : 'vs prior month'}
       />
-    </>
+    </PrintSheet>
   )
 }

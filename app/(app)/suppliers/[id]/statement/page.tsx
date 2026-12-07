@@ -5,6 +5,7 @@ import { buildStatement, reminderMessage } from '@/lib/statement'
 import { kes, fmtDate } from '@/lib/format'
 import { nairobiToday } from '@/lib/nairobi-date'
 import { PAYMENT_METHOD_LABELS } from '@/lib/types'
+import PrintSheet from '@/components/PrintSheet'
 import StatementActions from './StatementActions'
 import './statement.css'
 
@@ -30,7 +31,8 @@ export default async function SupplierStatementPage({
   const base = `/suppliers/${encodeURIComponent(id)}/statement`
 
   return (
-    <div className="statement-page">
+    <PrintSheet company={company} document={`Statement · ${supplier.name}`} period={`as at ${fmtDate(today)}`}>
+      <div className="statement-page">
       <StatementActions backHref={`/suppliers?c=${encodeURIComponent(id)}`} allHref={showAll ? base : `${base}?all=1`} showAll={showAll} message={message} />
 
       <div className="invoice-sheet card statement-sheet m-rise">
@@ -109,6 +111,7 @@ export default async function SupplierStatementPage({
           Please quote the invoice number and send the M-Pesa or bank reference when you pay. {company.name}
         </footer>
       </div>
-    </div>
+      </div>
+    </PrintSheet>
   )
 }

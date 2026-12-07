@@ -1,0 +1,150 @@
+/* The row-level Delete that opens the warning. Matches the plain link buttons
+   it replaces in the record tables. */
+.dg-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--danger);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.dg-link:hover {
+  text-decoration: underline;
+}
+
+/* The delete warning. Deliberately heavier than the rest of the UI: this is
+   the only dialog in the app that can cost you months of records. */
+.dg-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(13, 22, 44, 0.52);
+  animation: dgFade var(--t-quick, 160ms) ease both;
+}
+.dg {
+  width: 100%;
+  max-width: 520px;
+  max-height: 86vh;
+  overflow: auto;
+  border: 1px solid var(--border-med);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  animation: dgIn var(--t-base, 240ms) var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+.dg-checking {
+  margin: 0;
+  padding: 28px 22px;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+.dg-head {
+  display: flex;
+  gap: 13px;
+  align-items: flex-start;
+  padding: 20px 22px 14px;
+}
+.dg-head h2 {
+  margin: 0;
+  font-size: 16.5px;
+  line-height: 1.35;
+  font-weight: 650;
+  letter-spacing: -0.012em;
+  color: var(--ink);
+}
+.dg-mark {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 27px;
+  height: 27px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+}
+.dg-head[data-severity='safe'] .dg-mark {
+  background: var(--surface2);
+  color: var(--ink-soft);
+}
+.dg-head[data-severity='detaches'] .dg-mark {
+  background: color-mix(in srgb, var(--gold) 20%, transparent);
+  color: var(--gold-ink, var(--gold));
+}
+.dg-head[data-severity='destroys'] .dg-mark {
+  background: color-mix(in srgb, var(--danger) 16%, transparent);
+  color: var(--danger);
+}
+.dg-body {
+  padding: 0 22px;
+}
+.dg-body p {
+  margin: 0 0 10px;
+  font-size: 13.5px;
+  line-height: 1.58;
+  color: var(--ink-soft);
+}
+.dg-instead {
+  margin-top: 14px !important;
+  padding: 11px 13px;
+  border-left: 2px solid var(--accent-mid);
+  border-radius: 0 7px 7px 0;
+  background: var(--surface2);
+  color: var(--ink) !important;
+}
+.dg-type {
+  display: block;
+  padding: 4px 22px 0;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+}
+.dg-type .input {
+  margin-top: 6px;
+}
+.dg-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  justify-content: flex-end;
+  padding: 18px 22px 20px;
+}
+.dg-actions > * {
+  cursor: pointer;
+}
+/* The destructive button never borrows the primary colour. */
+.dg-delete {
+  padding: 9px 16px;
+  border: 1px solid var(--danger);
+  border-radius: 9px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 600;
+  font-family: inherit;
+  transition: filter var(--t-quick, 160ms) ease, opacity var(--t-quick, 160ms) ease;
+}
+.dg-delete:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+.dg-delete:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+@keyframes dgFade {
+  from { opacity: 0; }
+}
+@keyframes dgIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.985); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dg-overlay,
+  .dg {
+    animation: dgFade 120ms linear both !important;
+  }
+}

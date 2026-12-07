@@ -434,3 +434,51 @@
   background: none;
   box-shadow: none;
 }
+
+/* ---------------------------------------------------------------------------
+   Rate card. The fare used to be typed from memory; these two say what the
+   card charges for the journey, and flag a fare that falls materially short.
+   --------------------------------------------------------------------------- */
+.tw-rate-hint {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  align-items: baseline;
+  margin-top: 5px;
+  font-size: 11.8px;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+.tw-rate-hint[data-tone='under'] {
+  color: var(--danger);
+  font-weight: 600;
+}
+.tw-rate-hint[data-tone='over'] {
+  color: var(--gold-ink, var(--gold));
+  font-weight: 600;
+}
+.tw-rate-hint[data-tone='match'] {
+  color: var(--ok);
+}
+.tw-rate-hint button {
+  padding: 2px 8px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.tw-rate-hint button:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.trips-under {
+  margin-top: 2px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--danger);
+  white-space: nowrap;
+}

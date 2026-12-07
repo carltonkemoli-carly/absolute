@@ -1,0 +1,340 @@
+/* The accounts pack. Set on a sheet rather than in cards, because this is a
+   document: it gets printed, signed and filed, and it should already look like
+   the thing it becomes. */
+.pack-page {
+  max-width: 1000px;
+}
+.pack-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.pack-actions {
+  display: flex;
+  gap: 8px;
+}
+.pack-actions button {
+  padding: 8px 15px;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+/* ---- Period picker ---- */
+.pk {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.pk-spans {
+  display: inline-flex;
+  padding: 2px;
+  border: 1px solid var(--border-med);
+  border-radius: 9px;
+  background: var(--surface2);
+}
+.pk-spans button {
+  padding: 6px 13px;
+  border: none;
+  border-radius: 7px;
+  background: none;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--t-quick, 160ms) ease, color var(--t-quick, 160ms) ease;
+}
+.pk-spans button[data-on] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+.pk-step {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.pk-step button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--border-med);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 17px;
+  line-height: 1;
+  cursor: pointer;
+}
+.pk-step button:hover {
+  color: var(--ink);
+  border-color: var(--accent-mid);
+}
+.pk-label {
+  min-width: 112px;
+  text-align: center;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* ---- The sheet ---- */
+.paper {
+  padding: 34px 38px 28px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+/* ---- Declaration ---- */
+.pack-declaration {
+  padding: 15px 17px;
+  margin-bottom: 26px;
+  border-left: 3px solid var(--danger);
+  border-radius: 0 9px 9px 0;
+  background: color-mix(in srgb, var(--danger) 5%, var(--surface2));
+}
+.pack-declaration[data-complete] {
+  border-left-color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 6%, var(--surface2));
+}
+.pack-declaration h2 {
+  margin: 0 0 7px;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--ink);
+}
+.pack-declaration p {
+  margin: 0 0 6px;
+  font-size: 12.8px;
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+.pack-declaration p:last-child {
+  margin-bottom: 0;
+}
+.pack-broken {
+  padding: 14px 16px;
+  margin-bottom: 24px;
+  border: 2px solid var(--danger);
+  border-radius: 9px;
+  color: var(--danger);
+}
+.pack-broken p {
+  margin: 5px 0 0;
+  font-size: 13px;
+}
+
+/* ---- Headings and tables ---- */
+.pack-h {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.055em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.pack-note {
+  margin: 0 0 11px;
+  font-size: 11.8px;
+  line-height: 1.55;
+  color: var(--ink3, var(--ink-soft));
+}
+.pack-empty {
+  margin: 0 0 8px;
+  font-size: 12.5px;
+  font-style: italic;
+  color: var(--ink3, var(--ink-soft));
+}
+.pack-pl,
+.pack-schedule {
+  margin-bottom: 30px;
+}
+.pack-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.8px;
+  font-variant-numeric: tabular-nums;
+}
+/* globals.css stripes every table in main. A profit statement is a document,
+   not a data grid: the rules carry the structure, so the banding only gets in
+   the way — and it prints as grey bars. */
+.pack-table tbody tr:nth-child(even) {
+  background: none;
+}
+.pack-table th,
+.pack-table td {
+  padding: 6px 8px;
+  text-align: left;
+  font-weight: 400;
+  color: var(--ink);
+  vertical-align: top;
+}
+.pack-table thead th {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  border-bottom: 1px solid var(--ink);
+}
+.pack-table tbody tr + tr th,
+.pack-table tbody tr + tr td {
+  border-top: 1px solid var(--border);
+}
+.pack-table tbody th[scope='row'] {
+  font-weight: 500;
+}
+.pack-num {
+  text-align: right !important;
+  white-space: nowrap;
+}
+.pack-detail {
+  color: var(--ink-soft) !important;
+  font-size: 12px;
+}
+.pack-table tfoot th,
+.pack-table tfoot td {
+  border-top: 1.5px solid var(--ink);
+  font-weight: 700;
+}
+.pack-table tfoot td {
+  text-align: right;
+}
+
+/* The profit statement reads as a statement, not a grid. */
+.pack-table-pl th[scope='row'] {
+  width: auto;
+}
+.pack-table-pl td {
+  width: 1%;
+  text-align: right;
+  white-space: nowrap;
+}
+.pack-table-pl tbody + tbody th,
+.pack-table-pl tbody + tbody td {
+  border-top: none;
+}
+.pack-table-pl .pack-sub th[scope='row'] {
+  padding-left: 22px;
+  color: var(--ink-soft);
+}
+.pack-table-pl .pack-sub td {
+  color: var(--ink-soft);
+}
+.pack-table-pl .pack-group th {
+  padding-top: 13px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+.pack-table-pl .pack-rule th,
+.pack-table-pl .pack-rule td {
+  border-top: 1px solid var(--ink) !important;
+  font-weight: 650;
+}
+.pack-table-pl .pack-net th,
+.pack-table-pl .pack-net td {
+  padding-top: 11px;
+  border-top: 2.5px double var(--ink) !important;
+  font-size: 14.5px;
+  font-weight: 700;
+}
+.pack-table-pl .pack-net[data-negative] td {
+  color: var(--danger);
+}
+.pack-caveat {
+  margin: 9px 0 0;
+  font-size: 11.5px;
+  font-style: italic;
+  color: var(--ink3, var(--ink-soft));
+}
+
+/* The reconciliation line: the reason an accountant can trust a schedule. */
+.pack-tie {
+  margin: 8px 0 0;
+  padding-left: 17px;
+  font-size: 11.8px;
+  color: var(--danger);
+  font-weight: 600;
+  position: relative;
+}
+.pack-tie[data-ok] {
+  color: var(--ok);
+  font-weight: 400;
+}
+.pack-tie::before {
+  content: '✕';
+  position: absolute;
+  left: 0;
+  font-weight: 700;
+}
+.pack-tie[data-ok]::before {
+  content: '✓';
+}
+
+/* ---- Outstanding checks ---- */
+.pack-checks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pack-checks li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+  padding: 9px 0 9px 15px;
+  border-top: 1px solid var(--border);
+  border-left: 2px solid var(--gold);
+  padding-left: 13px;
+  font-size: 12.5px;
+}
+.pack-checks li[data-state='bad'] {
+  border-left-color: var(--danger);
+}
+.pack-checks li strong {
+  font-weight: 650;
+  color: var(--ink);
+}
+.pack-checks li span {
+  flex: 1 1 260px;
+  color: var(--ink-soft);
+}
+.pack-checks li a {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pack-foot {
+  padding-top: 14px;
+  margin-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 11.2px;
+  color: var(--ink3, var(--ink-soft));
+}
+
+@media (max-width: 760px) {
+  .paper {
+    padding: 20px 16px 18px;
+  }
+  .ph-doc {
+    text-align: left;
+  }
+  .pack-table {
+    font-size: 12px;
+  }
+  .pack-table th,
+  .pack-table td {
+    padding: 6px 4px;
+  }
+  .pk-label {
+    min-width: 88px;
+  }
+}

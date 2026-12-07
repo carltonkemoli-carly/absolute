@@ -26,12 +26,6 @@ export default function ReportsView({ months, costsComplete = false, delta = nul
 
   return (
     <div>
-      <div className="no-print" style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 14 }}>
-        <button className="btn-ghost" style={{ padding: '8px 16px', fontSize: 13.5, cursor: 'pointer' }} onClick={() => window.print()}>
-          Print / Save as PDF
-        </button>
-      </div>
-
       <Section title="Latest month">
         <div className="grid-stats">
           <Stat label="Revenue" value={kes(latest?.revenue ?? 0)} hint={delta === null ? latest?.label : `${delta >= 0 ? '▲' : '▼'} ${Math.abs(delta).toFixed(0)}% ${deltaLabel}`} tone={delta !== null && delta < 0 ? 'var(--danger)' : 'var(--ok)'} />
@@ -71,8 +65,6 @@ export default function ReportsView({ months, costsComplete = false, delta = nul
         { label: 'Margin', align: 'right', render: (m) => <span style={{ color: m.margin < 0 ? 'var(--danger)' : 'var(--ink2)', fontWeight: 600 }}>{(m.margin * 100).toFixed(0)}%</span> },
         { label: 'Fuel index', align: 'right', render: (m) => <span style={{ color: m.index > 0.35 ? 'var(--danger)' : 'var(--ok)', fontWeight: 600 }}>{(m.index * 100).toFixed(1)}%</span> },
       ]} />
-
-      <style>{`@media print { .no-print { display: none } aside { display: none } }`}</style>
     </div>
   )
 }

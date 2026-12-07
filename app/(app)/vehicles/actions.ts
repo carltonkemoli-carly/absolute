@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { saveRecord, deleteRecord } from '@/lib/db'
+import { saveRecord, deleteRecord, assertDeletable } from '@/lib/db'
 import { requireOperations, requireFinance, canSeeFinance } from '@/lib/auth'
 
 export async function saveVehicle(formData: FormData) {
@@ -34,8 +34,15 @@ export async function saveVehicle(formData: FormData) {
 export async function deleteVehicle(formData: FormData) {
   await requireFinance()
   const id = String(formData.get('id') || '')
-  if (id) await deleteRecord('vehicles', id)
+  if (!id) return
+  // Refuses outright when fuel or service history would be destroyed with the
+  // car. Checked here, not only in the dialog: a server action is reachable by
+  // direct POST.
+  await assertDeletable('vehicle', id, String(formData.get('plate') || ''))
+  await deleteRecord('vehicles', id)
   revalidatePath('/vehicles')
+  revalidatePath('/payback')
+  revalidatePath('/')
 }
 
 function emptyToNull(v: FormDataEntryValue | null): string | null {

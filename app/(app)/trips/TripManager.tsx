@@ -4,12 +4,14 @@ import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import toast from 'react-hot-toast'
 import { Badge } from '@/components/ui'
 import TripViewTools from '@/components/TripViewTools'
+import DeleteGuardRow from '@/components/DeleteGuardRow'
 import DataTable, { CARD_ONLY, ROW_SELECTED, type Column } from '@/components/DataTable'
 import { useRecentlyChanged } from '@/components/useRecentlyChanged'
 import { EMPTY_TRIP_FILTERS, filterTrips, TRIP_STATUS_LABELS, type TripFilterState } from '@/lib/trip-filters'
 import { kes, kesPlain, fmtDate } from '@/lib/format'
-import type { Contractor, Driver, Organization, Trip, TripStatus, Vehicle } from '@/lib/types'
+import type { Contractor, Driver, Organization, Route, Trip, TripStatus, Vehicle } from '@/lib/types'
 import { saveTrip, deleteTrip, attributeTrip, bulkAssignTrips, bulkCompleteTrips } from './actions'
+import { cardPrice, classOfVehicle, priceCheck, suggestFare, type PriceCheck } from '@/lib/rate-card'
 import './trips-workspace.css'
 
 type Lookups = {
@@ -17,6 +19,7 @@ type Lookups = {
   organizations: Organization[]
   vehicles: Vehicle[]
   drivers: Driver[]
+  routes: Route[]
 }
 
 // A month can hold several hundred trips. Thirty to a page keeps the list a
@@ -41,7 +44,7 @@ export default function TripManager({
   // affected rows stay findable among the rest.
   const changed = useRecentlyChanged()
 
-  const { contractors, organizations, vehicles, drivers } = lookups
+  const { contractors, organizations, vehicles, drivers, routes } = lookups
   const name = (arr: { id: string; name?: string; plate?: string }[], id: string | null) => {
     const f = arr.find((x) => x.id === id)
     return f ? (f.name ?? f.plate ?? '—') : '—'
@@ -115,13 +118,21 @@ export default function TripManager({
       </>
     ) },
     { label: 'Driver & vehicle', render: (t) => <InlineAssign key={`${t.id}:${t.vehicle_id}:${t.driver_id}`} trip={t} vehicles={vehicles} drivers={drivers} /> },
-    { label: 'Amount', align: 'right', render: (t) => (
-      <>
-        <strong>{kes(t.amount)}</strong>
-        {t.express_charges > 0 && <div className="trips-sub" style={{ whiteSpace: 'normal' }}>fare {kesPlain(t.amount - t.express_charges)} · toll {kesPlain(t.express_charges)}</div>}
-        {t.payment === 'cash' && <div><Badge tone="gold">cash</Badge></div>}
-      </>
-    ) },
+    { label: 'Amount', align: 'right', render: (t) => {
+      // A fare materially below the rate card is money left on the table, and
+      // nothing else in the app would ever mention it.
+      const rate = priceCheck(t, routes, vehicles)
+      return (
+        <>
+          <strong>{kes(t.amount)}</strong>
+          {t.express_charges > 0 && <div className="trips-sub" style={{ whiteSpace: 'normal' }}>fare {kesPlain(t.amount - t.express_charges)} · toll {kesPlain(t.express_charges)}</div>}
+          {rate.state === 'under' && (
+            <div className="trips-under" title={rate.note}>{kesPlain(rate.difference)} vs card</div>
+          )}
+          {t.payment === 'cash' && <div><Badge tone="gold">cash</Badge></div>}
+        </>
+      )
+    } },
     { label: '', role: 'actions', render: (t) => (
       <div className="trips-row-actions">
         <button type="button" onClick={() => setEditing(t)} style={linkBtn}>Edit</button>
@@ -355,20 +366,14 @@ function InlineAssign({ trip, vehicles, drivers }: { trip: Trip; vehicles: Vehic
 }
 
 function DeleteTripButton({ trip }: { trip: Trip }) {
-  const [pending, startTransition] = useTransition()
-  const [error, setError] = useState('')
+  // A trip already on an invoice must not go: the invoice would keep charging
+  // for it. DeleteGuard asks the server first and says so instead of deleting.
   return (
     <div className="tw-delete-action">
-      <button type="button" style={{ ...linkBtn, color: 'var(--danger)' }} disabled={pending} onClick={() => {
-        if (!confirm(`Delete the trip for ${trip.client_name}?`)) return
-        const data = new FormData(); data.set('id', trip.id)
-        setError('')
-        startTransition(async () => {
-          try { await deleteTrip(data) }
-          catch (failure) { setError(failure instanceof Error ? failure.message : 'The trip could not be deleted.') }
-        })
-      }}>{pending ? 'Deleting…' : 'Delete'}</button>
-      {error && <span className="tw-inline-error" role="alert">{error}</span>}
+      <DeleteGuardRow
+        target="trip" id={trip.id} name={trip.client_name}
+        nameField="client_name" run={deleteTrip}
+      />
     </div>
   )
 }
@@ -380,11 +385,36 @@ function isRecent(createdAt: string | null | undefined): boolean {
 }
 
 function TripForm({ trip, lookups, defaultDate, onDone }: { trip: Trip | null; lookups: Lookups; defaultDate: string; onDone: () => void }) {
-  const { contractors, organizations, vehicles, drivers } = lookups
+  const { contractors, organizations, vehicles, drivers, routes } = lookups
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState('')
   const panel = useRef<HTMLDivElement>(null)
+  // The four fields the rate card touches are controlled, so picking a route
+  // can fill them and the price hint can react as they change.
+  const [pickup, setPickup] = useState(trip?.pickup ?? '')
+  const [dropoff, setDropoff] = useState(trip?.dropoff ?? '')
+  const [vehicleId, setVehicleId] = useState(trip?.vehicle_id ?? '')
+  const [amount, setAmount] = useState(trip?.amount != null ? String(trip.amount) : '')
+  const [express, setExpress] = useState(String(trip?.express_charges ?? 0))
   useEffect(() => { panel.current?.querySelector<HTMLInputElement>('[name="trip_date"]')?.focus() }, [])
+
+  const cls = classOfVehicle(vehicles.find((vehicle) => vehicle.id === vehicleId))
+  const suggestion = suggestFare(routes, pickup, dropoff, cls)
+  const check = priceCheck(
+    { pickup, dropoff, amount: Number(amount || 0), express_charges: Number(express || 0), vehicle_id: vehicleId || null },
+    routes, vehicles,
+  )
+
+  // Choosing a route fills the journey and, when the car's class is known, the
+  // fare. It never overwrites a fare that is already typed.
+  function applyRoute(routeId: string) {
+    const route = routes.find((candidate) => candidate.id === routeId)
+    if (!route) return
+    setPickup(route.pickup)
+    setDropoff(route.dropoff)
+    const price = cls ? cardPrice(route, cls) : 0
+    if (price > 0 && !Number(amount)) setAmount(String(price))
+  }
   return (
     <div ref={panel} className="card tw-record-form">
       <div className="tw-record-form-heading"><div><span>{trip ? 'Edit trip' : 'New trip'}</span><h2>{trip ? trip.client_name : 'Trip details'}</h2></div></div>
@@ -411,14 +441,27 @@ function TripForm({ trip, lookups, defaultDate, onDone }: { trip: Trip | null; l
           <label className="field"><span>Slip / ticket no.</span>
             <input name="slip_no" className="input" defaultValue={trip?.slip_no ?? ''} />
           </label>
+          {routes.length > 0 && (
+            <label className="field tw-client-field"><span>Rate card route</span>
+              <select className="input" value="" onChange={(event) => applyRoute(event.target.value)}>
+                <option value="">Pick a route to fill the journey and fare…</option>
+                {routes.filter((route) => route.active !== false).map((route) => (
+                  <option key={route.id} value={route.id}>
+                    {route.pickup} → {route.dropoff}
+                    {cls ? ` · ${kes(cardPrice(route, cls))}` : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label className="field"><span>From</span>
-            <input name="pickup" className="input" defaultValue={trip?.pickup ?? ''} placeholder="JKIA" />
+            <input name="pickup" className="input" value={pickup} onChange={(event) => setPickup(event.target.value)} placeholder="JKIA" />
           </label>
           <label className="field"><span>Pickup time</span>
             <input name="pickup_time" type="time" className="input" defaultValue={trip?.pickup_time ?? ''} />
           </label>
           <label className="field"><span>To</span>
-            <input name="dropoff" className="input" defaultValue={trip?.dropoff ?? ''} placeholder="Westlands" />
+            <input name="dropoff" className="input" value={dropoff} onChange={(event) => setDropoff(event.target.value)} placeholder="Westlands" />
           </label>
           {/* Only completed trips count as revenue, so the status is a choice, not a hidden default. */}
           <label className="field"><span>Status</span>
@@ -437,7 +480,7 @@ function TripForm({ trip, lookups, defaultDate, onDone }: { trip: Trip | null; l
             </select>
           </label>
           <label className="field"><span>Vehicle</span>
-            <select name="vehicle_id" className="input" defaultValue={trip?.vehicle_id ?? ''}>
+            <select name="vehicle_id" className="input" value={vehicleId} onChange={(event) => setVehicleId(event.target.value)}>
               <option value="">—</option>{vehicles.map((v) => <option key={v.id} value={v.id}>{v.plate}</option>)}
             </select>
           </label>
@@ -447,10 +490,11 @@ function TripForm({ trip, lookups, defaultDate, onDone }: { trip: Trip | null; l
             </select>
           </label>
           <label className="field"><span>Amount (KES) *</span>
-            <input name="amount" type="number" step="1" className="input" required defaultValue={trip?.amount ?? ''} />
+            <input name="amount" type="number" step="1" className="input" required value={amount} onChange={(event) => setAmount(event.target.value)} />
+            <RateHint check={check} suggestion={suggestion} onUse={(value) => setAmount(String(value))} />
           </label>
           <label className="field"><span>Expressway tolls (KES)</span>
-            <input name="express_charges" type="number" step="1" className="input" defaultValue={trip?.express_charges ?? 0} />
+            <input name="express_charges" type="number" step="1" className="input" value={express} onChange={(event) => setExpress(event.target.value)} />
           </label>
           <label className="field"><span>Hire cost (KES, casual hire)</span>
             <input name="hire_cost" type="number" step="1" className="input" defaultValue={trip?.hire_cost || ''} placeholder="paid to vehicle owner" />
@@ -479,3 +523,32 @@ function TripForm({ trip, lookups, defaultDate, onDone }: { trip: Trip | null; l
 }
 
 const linkBtn: React.CSSProperties = { background: 'none', border: 'none', color: 'var(--accent-mid)', fontWeight: 600, fontSize: 13, cursor: 'pointer', padding: 0 }
+
+// What the rate card says about the fare being typed. Silent when it has
+// nothing to add: a hint that fires on every trip is a hint nobody reads.
+function RateHint({ check, suggestion, onUse }: {
+  check: PriceCheck
+  suggestion: { amount: number; label: string } | null
+  onUse: (amount: number) => void
+}) {
+  if (check.state === 'under' || check.state === 'over') {
+    return (
+      <span className="tw-rate-hint" data-tone={check.state}>
+        {check.note}
+        <button type="button" onClick={() => onUse(check.expected ?? 0)}>Use {kes(check.expected ?? 0)}</button>
+      </span>
+    )
+  }
+  if (check.state === 'match' && check.expected) {
+    return <span className="tw-rate-hint" data-tone="match">Matches the card rate of {kes(check.expected)}.</span>
+  }
+  if (suggestion) {
+    return (
+      <span className="tw-rate-hint" data-tone="suggest">
+        {suggestion.label}: {kes(suggestion.amount)}
+        <button type="button" onClick={() => onUse(suggestion.amount)}>Use it</button>
+      </span>
+    )
+  }
+  return null
+}

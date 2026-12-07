@@ -1,14 +1,15 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
+import PrintButton from '@/components/PrintButton'
 
 export default function PrintBar() {
   const router = useRouter()
   return (
-    <div className="no-print" style={{ display: 'flex', gap: 10, marginBottom: 18, flexWrap: 'wrap' }}>
-      <button className="btn-ghost" style={{ padding: '8px 16px', fontSize: 14, cursor: 'pointer' }} onClick={() => router.push('/receivables')}>← Back</button>
+    <div className="no-print invoice-bar">
+      <button type="button" className="btn-ghost print-trigger" onClick={() => router.push('/receivables')}>&larr; Back</button>
       <div style={{ flex: 1 }} />
-      <button className="btn-primary" style={{ padding: '8px 18px', fontSize: 14, cursor: 'pointer' }} onClick={() => window.print()}>Print / Save PDF</button>
+      <PrintButton variant="primary" />
     </div>
   )
 }

@@ -1,6 +1,6 @@
 import { PageHeader } from '@/components/ui'
 import MonthNav from '@/components/MonthNav'
-import { listTrips, listContractors, listOrganizations, listVehicles, listDrivers } from '@/lib/db'
+import { listTrips, listContractors, listOrganizations, listVehicles, listDrivers, listRoutes } from '@/lib/db'
 import { monthRange, kes } from '@/lib/format'
 import { nairobiToday } from '@/lib/nairobi-date'
 import { requireOperations } from '@/lib/auth'
@@ -35,8 +35,8 @@ export default async function TripsPage({
   const today = nairobiToday()
   const defaultDate = today >= start && today <= end ? today : start
 
-  const [rows, contractors, organizations, vehicles, drivers] = await Promise.all([
-    listTrips(start, end), listContractors(), listOrganizations(), listVehicles(), listDrivers(),
+  const [rows, contractors, organizations, vehicles, drivers, routes] = await Promise.all([
+    listTrips(start, end), listContractors(), listOrganizations(), listVehicles(), listDrivers(), listRoutes(),
   ])
   const completed = rows.filter((t) => t.status === 'completed')
   const total = completed.reduce((s, t) => s + Number(t.amount), 0)
@@ -68,7 +68,7 @@ export default async function TripsPage({
       <TripManager
         trips={rows}
         defaultDate={defaultDate}
-        lookups={{ contractors, organizations, vehicles, drivers }}
+        lookups={{ contractors, organizations, vehicles, drivers, routes }}
         storageKey={`trip-views:${profile.id}`}
       />
     </>

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { Badge } from '@/components/ui'
 import DataTable from '@/components/DataTable'
+import DeleteGuardRow from '@/components/DeleteGuardRow'
 import { OWNERSHIP_LABELS, type Vehicle } from '@/lib/types'
 import { saveVehicle, deleteVehicle } from './actions'
 
@@ -102,10 +103,7 @@ export default function VehicleManager({ vehicles, canFinance }: { vehicles: Veh
         { label: '', role: 'actions', render: (v) => (
           <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
             <button onClick={() => setEditing(v)} style={linkBtn}>Edit</button>
-            {canFinance && <form action={deleteVehicle} onSubmit={(e) => { if (!confirm(`Delete ${v.plate}?`)) e.preventDefault() }}>
-              <input type="hidden" name="id" value={v.id} />
-              <button type="submit" style={{ ...linkBtn, color: 'var(--danger)' }}>Delete</button>
-            </form>}
+            {canFinance && <DeleteGuardRow target="vehicle" id={v.id} name={v.plate} nameField="plate" run={deleteVehicle} />}
           </div>
         ) },
       ]} />

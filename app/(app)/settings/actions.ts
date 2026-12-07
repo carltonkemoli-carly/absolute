@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { saveRecord, deleteRecord } from '@/lib/db'
+import { saveRecord, deleteRecord, assertDeletable } from '@/lib/db'
 import { requireOperations } from '@/lib/auth'
 
 export async function saveContractor(formData: FormData) {
@@ -21,8 +21,13 @@ export async function saveContractor(formData: FormData) {
 export async function deleteContractor(formData: FormData) {
   await requireOperations()
   const id = String(formData.get('id') || '')
-  if (id) await deleteRecord('contractors', id)
+  if (!id) return
+  // Refuses while the supplier still owes money, so a debt is never written
+  // off by deleting who owed it.
+  await assertDeletable('contractor', id, String(formData.get('name') || ''))
+  await deleteRecord('contractors', id)
   revalidatePath('/settings')
+  revalidatePath('/receivables')
 }
 
 export async function saveOrganization(formData: FormData) {
@@ -41,7 +46,9 @@ export async function saveOrganization(formData: FormData) {
 export async function deleteOrganization(formData: FormData) {
   await requireOperations()
   const id = String(formData.get('id') || '')
-  if (id) await deleteRecord('organizations', id)
+  if (!id) return
+  await assertDeletable('organization', id, String(formData.get('name') || ''))
+  await deleteRecord('organizations', id)
   revalidatePath('/settings')
 }
 

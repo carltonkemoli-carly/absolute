@@ -1,7 +1,7 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { saveRecord, deleteRecord, updateTrips } from '@/lib/db'
+import { saveRecord, deleteRecord, updateTrips, assertDeletable } from '@/lib/db'
 import { requireOperations } from '@/lib/auth'
 
 // Fast per-trip attribution from the Trips table (who actually drove, in which
@@ -89,7 +89,11 @@ export async function saveTrip(formData: FormData) {
 export async function deleteTrip(formData: FormData) {
   await requireOperations()
   const id = String(formData.get('id') || '')
-  if (id) await deleteRecord('trips', id)
+  if (!id) return
+  // A trip already on an invoice cannot go: the invoice would keep charging
+  // for it.
+  await assertDeletable('trip', id, String(formData.get('client_name') || ''))
+  await deleteRecord('trips', id)
   revalidatePath('/trips')
   revalidatePath('/')
 }

@@ -9,6 +9,7 @@ import type {
 } from '@/lib/types'
 import { DEFAULT_COMPANY } from '@/lib/types'
 import { assertNoDispatchOverlap } from '@/lib/dispatch-rules'
+import { assessDelete, verdictText, type DeleteTarget, type Dependents } from '@/lib/delete-impact'
 import { settle, round2, type PaymentInput } from '@/lib/payments'
 
 type Row = Record<string, unknown>
@@ -534,6 +535,162 @@ export async function batchInsert(table: TableName, rows: Row[]): Promise<void> 
     const { error } = await s.from(table).insert(rows.slice(i, i + CHUNK))
     if (error) throw new Error(error.message)
   }
+}
+
+// ---------- Delete safety ----------
+
+// Gather what a delete would destroy or detach, so lib/delete-impact can rule
+// on it. Every query here fails CLOSED: a count that could not be read throws
+// rather than returning zero, because "the query broke" and "nothing depends
+// on this" must never look the same to a delete guard.
+async function countWhere(ctx: string, table: string, column: string, value: string, sumColumn?: string)
+  : Promise<{ count: number; value: number }> {
+  const client = await sb()
+  // The select list is built at runtime, so PostgREST's compile-time parser
+  // cannot type it; go through unknown rather than widening Row.
+  const { data, error } = await client.from(table).select(sumColumn ? `id,${sumColumn}` : 'id').eq(column, value)
+  if (error) throw new Error(`Could not check ${ctx} before deleting: ${error.message}`)
+  const list = ((data ?? []) as unknown) as Row[]
+  const total = sumColumn ? list.reduce((sum, r) => sum + Number(r[sumColumn] ?? 0), 0) : 0
+  return { count: list.length, value: total }
+}
+
+export async function deleteDependents(target: DeleteTarget, id: string): Promise<Dependents> {
+  if (DEV_MODE) {
+    const d = loadStore()
+    const sum = <T>(list: T[], pick: (row: T) => number) => list.reduce((acc, row) => acc + Number(pick(row) || 0), 0)
+    switch (target) {
+      case 'vehicle': {
+        const fuel = d.fuel.filter((f) => f.vehicle_id === id)
+        const services = d.services.filter((s) => s.vehicle_id === id)
+        const trips = d.trips.filter((t) => t.vehicle_id === id)
+        return {
+          destroys: [
+            { label: 'fuel entries', count: fuel.length, value: sum(fuel, (f) => f.amount), kind: 'cost' },
+            { label: 'service records', count: services.length, value: sum(services, (s) => s.cost), kind: 'cost' },
+          ],
+          detaches: [{ label: 'trips', count: trips.length, value: sum(trips, (t) => t.amount), kind: 'revenue' }],
+        }
+      }
+      case 'driver': {
+        const trips = d.trips.filter((t) => t.driver_id === id)
+        const fuel = d.fuel.filter((f) => f.driver_id === id)
+        return {
+          detaches: [
+            { label: 'trips', count: trips.length, value: sum(trips, (t) => t.amount), kind: 'revenue' },
+            { label: 'fuel entries', count: fuel.length, value: sum(fuel, (f) => f.amount), kind: 'cost' },
+          ],
+        }
+      }
+      case 'contractor': {
+        const trips = d.trips.filter((t) => t.contractor_id === id)
+        const invoices = d.invoices.filter((i) => i.contractor_id === id)
+        const owed = invoices.reduce((acc, i) => acc + Math.max(0, Number(i.amount) - Number(i.amount_paid)), 0)
+        if (owed > 0) {
+          return { hardBlock: `This supplier still owes Ksh ${Math.round(owed).toLocaleString('en-KE')} on ${invoices.length} ${invoices.length === 1 ? 'invoice' : 'invoices'}. Settle or delete those invoices first, so the money is not written off by accident.` }
+        }
+        return {
+          detaches: [
+            { label: 'trips', count: trips.length, value: sum(trips, (t) => t.amount), kind: 'revenue' },
+            { label: 'invoices', count: invoices.length, value: sum(invoices, (i) => i.amount), kind: 'billed' },
+          ],
+        }
+      }
+      case 'organization':
+        return { detaches: [{ label: 'trips', count: d.trips.filter((t) => t.organization_id === id).length, value: 0 }] }
+      case 'trip': {
+        const trip = d.trips.find((t) => t.id === id)
+        if (trip?.invoice_id) {
+          const invoice = d.invoices.find((i) => i.id === trip.invoice_id)
+          return { hardBlock: `This trip is billed on invoice ${invoice?.invoice_no ?? trip.invoice_id}. Deleting it would leave the invoice charging for a trip that no longer exists. Delete the invoice first, then the trip.` }
+        }
+        return {}
+      }
+      case 'route':
+        return {}
+    }
+  }
+
+  switch (target) {
+    case 'vehicle': {
+      const [fuel, services, trips] = await Promise.all([
+        countWhere('fuel entries', 'fuel_entries', 'vehicle_id', id, 'amount'),
+        countWhere('service records', 'vehicle_services', 'vehicle_id', id, 'cost'),
+        countWhere('trips', 'trips', 'vehicle_id', id, 'amount'),
+      ])
+      return {
+        destroys: [
+          { label: 'fuel entries', count: fuel.count, value: fuel.value, kind: 'cost' },
+          { label: 'service records', count: services.count, value: services.value, kind: 'cost' },
+        ],
+        detaches: [{ label: 'trips', count: trips.count, value: trips.value, kind: 'revenue' }],
+      }
+    }
+    case 'driver': {
+      const [trips, fuel] = await Promise.all([
+        countWhere('trips', 'trips', 'driver_id', id, 'amount'),
+        countWhere('fuel entries', 'fuel_entries', 'driver_id', id, 'amount'),
+      ])
+      return {
+        detaches: [
+          { label: 'trips', count: trips.count, value: trips.value, kind: 'revenue' },
+          { label: 'fuel entries', count: fuel.count, value: fuel.value, kind: 'cost' },
+        ],
+      }
+    }
+    case 'contractor': {
+      const client = await sb()
+      const [trips, invoiceRes] = await Promise.all([
+        countWhere('trips', 'trips', 'contractor_id', id, 'amount'),
+        client.from('invoices').select('id,amount,amount_paid').eq('contractor_id', id),
+      ])
+      if (invoiceRes.error) throw new Error(`Could not check invoices before deleting: ${invoiceRes.error.message}`)
+      const invoices = (invoiceRes.data ?? []) as Row[]
+      const owed = invoices.reduce((acc, i) => acc + Math.max(0, Number(i.amount ?? 0) - Number(i.amount_paid ?? 0)), 0)
+      if (owed > 0) {
+        return { hardBlock: `This supplier still owes Ksh ${Math.round(owed).toLocaleString('en-KE')} on ${invoices.length} ${invoices.length === 1 ? 'invoice' : 'invoices'}. Settle or delete those invoices first, so the money is not written off by accident.` }
+      }
+      return {
+        detaches: [
+          { label: 'trips', count: trips.count, value: trips.value, kind: 'revenue' },
+          { label: 'invoices', count: invoices.length, value: invoices.reduce((a, i) => a + Number(i.amount ?? 0), 0), kind: 'billed' },
+        ],
+      }
+    }
+    case 'organization': {
+      const trips = await countWhere('trips', 'trips', 'organization_id', id)
+      return { detaches: [{ label: 'trips', count: trips.count, value: 0 }] }
+    }
+    case 'trip': {
+      const client = await sb()
+      const { data, error } = await client.from('trips').select('invoice_id').eq('id', id).maybeSingle()
+      if (error) {
+        // Older databases have no trips.invoice_id. Anything else is a real
+        // failure and must not be read as "this trip is not invoiced".
+        if (!/invoice_id/.test(error.message)) throw new Error(`Could not check this trip before deleting: ${error.message}`)
+        return {}
+      }
+      const invoiceId = (data as Row | null)?.invoice_id
+      if (invoiceId) {
+        const { data: inv } = await client.from('invoices').select('invoice_no').eq('id', String(invoiceId)).maybeSingle()
+        const no = (inv as Row | null)?.invoice_no
+        return { hardBlock: `This trip is billed on invoice ${no ?? invoiceId}. Deleting it would leave the invoice charging for a trip that no longer exists. Delete the invoice first, then the trip.` }
+      }
+      return {}
+    }
+    case 'route':
+      return {}
+  }
+}
+
+/**
+ * The single gate every delete of a linked record goes through. Throws with
+ * the full explanation when the delete would rewrite history, so a direct
+ * POST to the server action is refused exactly like a click is.
+ */
+export async function assertDeletable(target: DeleteTarget, id: string, name: string): Promise<void> {
+  const verdict = assessDelete(target, name, await deleteDependents(target, id))
+  if (!verdict.allowed) throw new Error(verdictText(verdict))
 }
 
 export async function deleteRecord(table: TableName, id: string): Promise<void> {

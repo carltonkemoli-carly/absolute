@@ -1,6 +1,7 @@
 import { notFound, redirect } from 'next/navigation'
 import { requireProfile, canSeeFinance } from '@/lib/auth'
 import { getInvoice, listContractors, listContractorTrips, listInvoiceTrips, listPayments, getCompany } from '@/lib/db'
+import PrintSheet from '@/components/PrintSheet'
 import PaymentLedger from './PaymentLedger'
 import './invoice.css'
 import { kes, fmtDate } from '@/lib/format'
@@ -32,8 +33,11 @@ export default async function InvoicePrintPage({ params }: { params: Promise<{ i
   const outstanding = Math.max(0, Number(invoice.amount) - Number(invoice.amount_paid))
   const paid = Number(invoice.amount_paid)
 
+  const reference = invoice.invoice_no ? `Invoice ${invoice.invoice_no}` : 'Invoice'
+
   return (
-    <div style={{ maxWidth: 820, margin: '0 auto' }}>
+    <PrintSheet company={COMPANY} document={reference} period={invoice.period_label ?? undefined}>
+      <div style={{ maxWidth: 820, margin: '0 auto' }}>
       <PrintBar />
 
       <div className="invoice-sheet card" style={{ padding: 40 }}>
@@ -111,7 +115,8 @@ export default async function InvoicePrintPage({ params }: { params: Promise<{ i
           Thank you for your business. · {COMPANY.name} · {COMPANY.location}
         </div>
       </div>
-    </div>
+      </div>
+    </PrintSheet>
   )
 }
 

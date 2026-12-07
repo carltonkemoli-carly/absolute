@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { Badge } from '@/components/ui'
 import { kes } from '@/lib/format'
 import DataTable from '@/components/DataTable'
+import DeleteGuardRow from '@/components/DeleteGuardRow'
 import type { Driver, Vehicle } from '@/lib/types'
 import { saveDriver, deleteDriver } from './actions'
 
@@ -76,10 +77,7 @@ export default function DriverManager({ drivers, vehicles, canFinance, tripCount
         { label: '', role: 'actions', render: (d: Driver) => (
           <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
             <button onClick={() => setEditing(d)} style={linkBtn}>Edit</button>
-            <form action={deleteDriver} onSubmit={(e) => { if (!confirm(`Delete ${d.name}?`)) e.preventDefault() }}>
-              <input type="hidden" name="id" value={d.id} />
-              <button type="submit" style={{ ...linkBtn, color: 'var(--danger)' }}>Delete</button>
-            </form>
+            <DeleteGuardRow target="driver" id={d.id} name={d.name} run={deleteDriver} />
           </div>
         ) },
       ]} />

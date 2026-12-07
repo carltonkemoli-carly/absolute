@@ -1,8 +1,11 @@
 import { redirect } from 'next/navigation'
+import Letterhead from '@/components/Letterhead'
+import PrintButton from '@/components/PrintButton'
+import PrintSheet from '@/components/PrintSheet'
 import { PageHeader } from '@/components/ui'
 import QuarterNav from '@/components/QuarterNav'
 import { requireProfile, canSeeFinance } from '@/lib/auth'
-import { listTrips, listFuel, listServices, listExpenses, listTargets, listVehicles } from '@/lib/db'
+import { getCompany, listTrips, listFuel, listServices, listExpenses, listTargets, listVehicles } from '@/lib/db'
 import { quarterRange, resolveQuarter, periodKey, quarterLabel } from '@/lib/format'
 import { periodPL, profitHeadline } from '@/lib/finance'
 import { COST_CATEGORIES } from '@/lib/types'
@@ -21,8 +24,9 @@ export default async function GoalsPage({
   const { start, end } = quarterRange(year, quarter)
   const period = periodKey(year, quarter)
 
-  const [trips, fuel, services, expenses, targets, vehicles] = await Promise.all([
+  const [trips, fuel, services, expenses, targets, vehicles, company] = await Promise.all([
     listTrips(start, end), listFuel(start, end), listServices(), listExpenses(start, end), listTargets(period), listVehicles(),
+    getCompany(),
   ])
 
   // Canonical P&L, costed month by month across the quarter so a monthly hire fee
@@ -64,8 +68,16 @@ export default async function GoalsPage({
     .filter((c) => c.amount > 0 || c.cap !== null)
 
   return (
-    <>
-      <PageHeader title="Targets & P&L" subtitle={quarterLabel(year, quarter)} action={<QuarterNav year={year} quarter={quarter} />} />
+    <PrintSheet company={company} document="Targets & P&L" period={quarterLabel(year, quarter)}>
+      <PageHeader
+        title="Targets & P&L"
+        subtitle={quarterLabel(year, quarter)}
+        action={<div className="page-header-actions"><QuarterNav year={year} quarter={quarter} /><PrintButton /></div>}
+        className="no-print"
+      />
+      <div className="print-only">
+        <Letterhead company={company} title="Targets & P&L" subtitle={quarterLabel(year, quarter)} />
+      </div>
       <GoalsView
         period={period}
         revenue={revenue}
@@ -77,6 +89,6 @@ export default async function GoalsPage({
         profitHint={headline.hint}
         costsComplete={pl.costsComplete}
       />
-    </>
+    </PrintSheet>
   )
 }
