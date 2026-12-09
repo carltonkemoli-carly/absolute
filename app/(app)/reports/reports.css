@@ -1,0 +1,285 @@
+/* ---- Picking the period ---- */
+.rc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px 14px;
+  margin-bottom: 16px;
+}
+.rc-group {
+  display: inline-flex;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--surface);
+}
+.rc-span {
+  appearance: none;
+  border: 0;
+  background: none;
+  padding: 7px 13px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink2);
+  cursor: pointer;
+  border-right: 1px solid var(--border);
+}
+.rc-span:last-child { border-right: 0; }
+.rc-span:hover { background: var(--surface2); }
+.rc-span[aria-pressed='true'] {
+  background: var(--accent-soft, var(--surface2));
+  color: var(--ink);
+  font-weight: 600;
+}
+.rc-pick,
+.rc-dates {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.rc-dates label,
+.rc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11.5px;
+  color: var(--ink3);
+}
+.rc-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink3);
+}
+.rc-step {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: var(--radius-sm);
+  width: 32px;
+  height: 34px;
+  font-size: 17px;
+  line-height: 1;
+  color: var(--ink2);
+  cursor: pointer;
+}
+.rc-step:hover { background: var(--surface2); }
+.rc-baseline { min-width: 210px; }
+
+/* ---- What to know before reading ---- */
+.cmp-caveats {
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--gold);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.cmp-caveats h2 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink3);
+}
+.cmp-caveats ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink2);
+}
+.cmp-caveats li + li {
+  margin-top: 5px;
+}
+
+/* ---- The comparison ---- */
+/* The table is wider than a phone, so this scrolls sideways. A scrollable box
+   needs to be focusable or a keyboard user cannot scroll it at all — there is
+   nothing inside to tab to that would carry the view across. */
+.cmp {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.cmp-table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.cmp-table th,
+.cmp-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+.cmp-table tbody tr:last-child th,
+.cmp-table tbody tr:last-child td { border-bottom: 0; }
+.cmp-table thead th {
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink3);
+  white-space: nowrap;
+}
+.cmp-table tbody th {
+  font-weight: 500;
+  color: var(--ink);
+}
+.cmp-table tr[data-emphasis='true'] th,
+.cmp-table tr[data-emphasis='true'] td {
+  background: var(--surface2);
+  font-weight: 600;
+}
+.cmp-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.cmp-note {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--ink3);
+}
+/* The arrow says which way the figure moved; the colour says whether that is
+   good news. On every cost line the two disagree, which is the point. */
+.cmp-change[data-good='true'] { color: var(--ok); font-weight: 600; }
+.cmp-change[data-good='false'] { color: var(--danger); font-weight: 600; }
+/* No opacity: it multiplies against the background and drops the contrast of
+   whatever colour it fades. At 0.85 these percentages measured 4.48 and 3.87
+   against the 4.5 minimum — the same trap .nav-section fell into. */
+.cmp-change small { font-weight: 500; }
+.cmp-flat, .cmp-blank { color: var(--ink3); }
+.cmp-blank { font-style: italic; }
+
+@media (max-width: 560px) {
+  .rc { flex-direction: column; align-items: stretch; }
+  .rc-baseline { min-width: 0; }
+}
+
+/* ---- What moved the result ---- */
+.pb {
+  margin-top: 18px;
+  padding: 16px 18px 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.pb h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.pb-lead {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--ink2);
+  max-width: 68ch;
+}
+.pb-withheld {
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink3);
+  max-width: 68ch;
+}
+.pb-headline[data-good='true'] { color: var(--ok); }
+.pb-headline[data-good='false'] { color: var(--danger); }
+
+.pb-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.pb-table th,
+.pb-table td {
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: middle;
+}
+.pb-table thead th {
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink3);
+  white-space: nowrap;
+}
+.pb-table tbody th {
+  font-weight: 500;
+  color: var(--ink);
+}
+.pb-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pb-table tfoot th,
+.pb-table tfoot td {
+  border-bottom: 0;
+  border-top: 2px solid var(--border);
+  font-weight: 600;
+}
+.pb-flat { color: var(--ink3); }
+.pb-effect[data-good='true'] { color: var(--ok); font-weight: 600; }
+.pb-effect[data-good='false'] { color: var(--danger); font-weight: 600; }
+
+/* Two tracks either side of a centre line: what helped runs right, what hurt
+   runs left. Position carries the meaning as well as colour, so the chart
+   still reads in greyscale or to anyone who cannot tell the two hues apart. */
+.pb-bar-col { width: 34%; min-width: 120px; }
+.pb-track {
+  display: flex;
+  align-items: center;
+  height: 14px;
+}
+.pb-half {
+  flex: 1 1 50%;
+  display: flex;
+  height: 100%;
+}
+.pb-half-left { justify-content: flex-end; }
+.pb-half-right { justify-content: flex-start; }
+.pb-axis {
+  flex: 0 0 1px;
+  align-self: stretch;
+  background: var(--border);
+}
+.pb-fill {
+  height: 100%;
+  min-width: 2px;
+  border-radius: 2px;
+}
+.pb-fill[data-good='true'] { background: var(--ok); }
+.pb-fill[data-good='false'] { background: var(--danger); }
+
+/* On a phone the bars are the first thing to go: they are decorative, and the
+   numbers they encode are in the columns either side.
+   The money columns also have to be allowed to wrap. Three columns of tabular
+   figures held on one line each made the table 471px wide inside a 358px box,
+   which does not clip — it pushes the whole document sideways, so every page
+   on the phone gained a horizontal scroll because of one table. */
+@media (max-width: 560px) {
+  .pb-bar-col { display: none; }
+  .pb { padding: 14px 12px 4px; }
+  .pb-table { font-size: 12.5px; }
+  /* Headers are nowrap on desktop to keep them on one line. On the phone that
+     is what makes them collide, so let them wrap. (table-layout: fixed is not
+     the answer here: it squeezed the money columns until the total clipped
+     mid-figure.) */
+  .pb-table thead th { white-space: normal; }
+  .pb-table th,
+  .pb-table td { padding: 7px 6px; }
+  .pb-num { white-space: normal; }
+}

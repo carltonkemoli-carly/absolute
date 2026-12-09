@@ -209,7 +209,7 @@ export default function TripManager({
         />
       )}
 
-      <DataTable
+      <DataTable caption="Trips matching the current filters"
         rows={pageRows} rowKey={(t) => t.id} minWidth={940}
         empty={trips.length ? 'No trips match these filters.' : 'No trips for this month. Add one with New trip, or import a trip sheet.'}
         rowClass={(t) => [changed.has(t.id) ? 'm-flash-ok' : isRecent(t.created_at) ? 'row-new' : '', selected.has(t.id) ? ROW_SELECTED : ''].filter(Boolean).join(' ') || undefined}

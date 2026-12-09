@@ -20,7 +20,7 @@ export default function RouteManager({ routes, canManage }: { routes: Route[]; c
 
       {canManage && editing && <RouteForm key={editing === 'new' ? 'new' : editing.id} route={editing === 'new' ? null : editing} onDone={() => setEditing(null)} />}
 
-      <DataTable rows={routes} rowKey={(r) => r.id} minWidth={640} empty={canManage ? 'No routes yet. Add your common routes and prices.' : 'No routes have been priced yet.'} columns={[
+      <DataTable caption="Routes on the rate card and their fares" rows={routes} rowKey={(r) => r.id} minWidth={640} empty={canManage ? 'No routes yet. Add your common routes and prices.' : 'No routes have been priced yet.'} columns={[
         { label: 'Route', role: 'primary', render: (r: Route) => <><strong>{r.pickup} → {r.dropoff}</strong>{!r.active && <span style={{ marginLeft: 8 }}><Badge>inactive</Badge></span>}</> },
         { label: 'Saloon', align: 'right', render: (r: Route) => kes(r.price_saloon) },
         { label: 'Wagon', align: 'right', render: (r: Route) => kes(r.price_wagon) },

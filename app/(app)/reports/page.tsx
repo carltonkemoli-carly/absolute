@@ -4,25 +4,40 @@ import PrintButton from '@/components/PrintButton'
 import PrintSheet from '@/components/PrintSheet'
 import { PageHeader } from '@/components/ui'
 import { requireProfile, canSeeFinance } from '@/lib/auth'
-import { getCompany, listTrips, listFuel, listServices, listExpenses, listVehicles, latestTripMonth } from '@/lib/db'
-import { monthRange, MONTH_NAMES, isoDate } from '@/lib/format'
-import { isEarnedTrip, periodPL, combinePL, type PL } from '@/lib/finance'
+import { getCompany, listTrips, listFuel, listServices, listExpenses, listVehicles } from '@/lib/db'
+import { MONTH_NAMES, monthRange } from '@/lib/format'
+import { isEarnedTrip, periodPL } from '@/lib/finance'
+import { comparePeriods, profitBridge } from '@/lib/compare'
+import { resolveReportPeriod, baselineFor, isBaseline, type Baseline } from '@/lib/report-period'
+import { nairobiToday } from '@/lib/nairobi-date'
+import ReportControls from './ReportControls'
+import ComparisonTable from './ComparisonTable'
+import ProfitBridge from './ProfitBridge'
 import ReportsView, { type MonthRow } from './ReportsView'
+import './reports.css'
 
 export const dynamic = 'force-dynamic'
 
-const MONTHS_BACK = 6
+// The trend that gives the compared period its context.
+const TREND_MONTHS = 6
 
-export default async function ReportsPage() {
+export default async function ReportsPage({
+  searchParams,
+}: { searchParams: Promise<{ span?: string; y?: string; m?: string; from?: string; to?: string; b?: string }> }) {
   const profile = await requireProfile()
   if (!canSeeFinance(profile.role)) redirect('/trips')
 
-  // Anchor the window on the latest month that has data (not an empty current month).
-  const latest = await latestTripMonth(isoDate(new Date()))
-  const base = latest ? new Date(latest.year, latest.month, 1) : new Date()
-  const first = new Date(base.getFullYear(), base.getMonth() - (MONTHS_BACK - 1), 1)
-  const { start } = monthRange(first.getFullYear(), first.getMonth())
-  const { end } = monthRange(base.getFullYear(), base.getMonth())
+  const sp = await searchParams
+  const today = nairobiToday()
+  const period = resolveReportPeriod(sp, today)
+  const baselineKind: Baseline = isBaseline(sp.b) ? sp.b : 'previous'
+  const baselinePeriod = baselineFor(period, baselineKind)
+
+  // One fetch wide enough for both periods and the trend behind them, so the
+  // comparison and the chart can never be drawn from different reads.
+  const trendMonths = lastMonths(period.end, TREND_MONTHS)
+  const start = min(baselinePeriod.start, monthRange(trendMonths[0].year, trendMonths[0].month).start)
+  const end = max(period.end, baselinePeriod.end)
 
   const [trips, fuel, services, expenses, vehicles, company] = await Promise.all([
     listTrips(start, end), listFuel(start, end), listServices(), listExpenses(start, end), listVehicles(),
@@ -30,18 +45,15 @@ export default async function ReportsPage() {
   ])
   const input = { trips, fuel, expenses, services, vehicles }
 
-  // Every figure here comes from the canonical P&L — one per month, then combined
-  // for the period headline, so Reports can never drift from the dashboard.
-  const months: MonthRow[] = []
-  const parts: PL[] = []
-  for (let i = MONTHS_BACK - 1; i >= 0; i--) {
-    const d = new Date(base.getFullYear(), base.getMonth() - i, 1)
-    const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+  const comparison = comparePeriods(input, period, baselinePeriod, today)
+  const bridge = profitBridge(comparison)
+
+  const months: MonthRow[] = trendMonths.map(({ year, month }) => {
+    const ym = `${year}-${String(month + 1).padStart(2, '0')}`
     const pl = periodPL(input, [ym])
-    parts.push(pl)
-    months.push({
+    return {
       ym,
-      label: `${MONTH_NAMES[d.getMonth()].slice(0, 3)} ${String(d.getFullYear()).slice(2)}`,
+      label: `${MONTH_NAMES[month].slice(0, 3)} ${String(year).slice(2)}`,
       revenue: pl.revenue,
       fuel: pl.fuel,
       service: pl.servicing,
@@ -51,42 +63,55 @@ export default async function ReportsPage() {
       margin: pl.margin,
       index: pl.netRevenue > 0 ? pl.fuel / pl.netRevenue : 0,
       trips: trips.filter((t) => isEarnedTrip(t) && t.trip_date.slice(0, 7) === ym).length,
-    })
-  }
-  const period = combinePL(parts)
+    }
+  })
 
-  // Month-over-month, like-for-like. If the latest month is still running,
-  // measure the one before it only up to the same day — otherwise a part month
-  // always reads as a collapse.
-  const todayIso = isoDate(new Date())
-  const latestRow = months[months.length - 1]
-  const previous = months[months.length - 2]
-  const partial = latestRow ? todayIso.slice(0, 7) === latestRow.ym : false
-  let delta: number | null = null
-  if (latestRow && previous) {
-    const cutoff = partial ? `${previous.ym}-${todayIso.slice(8, 10)}` : `${previous.ym}-31`
-    const prevRev = trips
-      .filter((t) => isEarnedTrip(t) && t.trip_date.slice(0, 7) === previous.ym && t.trip_date <= cutoff)
-      .reduce((a, t) => a + Number(t.amount), 0)
-    if (prevRev > 0) delta = ((latestRow.revenue - prevRev) / prevRev) * 100
-  }
-
-  const periodLabel = `${months[0]?.label ?? ''} – ${latestRow?.label ?? ''}`
+  const documentTitle = `Report: ${period.label}`
 
   return (
-    <PrintSheet company={company} document="Six-month report" period={periodLabel}>
-      <PageHeader title="Reports" subtitle="Last 6 months" action={<PrintButton />} className="no-print" />
+    <PrintSheet company={company} document={documentTitle} period={`compared with ${baselinePeriod.label}`}>
+      <PageHeader
+        title="Reports"
+        subtitle={`${period.label} compared with ${baselinePeriod.label}`}
+        action={<PrintButton />}
+        className="no-print"
+      />
       {/* Printed, this is a document rather than a screen, so it gets the
           letterhead that the screen header already provides. */}
       <div className="print-only">
-        <Letterhead company={company} title="Six-month report" subtitle={periodLabel} />
+        <Letterhead company={company} title={documentTitle} subtitle={`compared with ${baselinePeriod.label}`} />
       </div>
-      <ReportsView
-        months={months}
-        costsComplete={period.costsComplete}
-        delta={delta}
-        deltaLabel={partial ? 'vs same point last month' : 'vs prior month'}
-      />
+
+      <ReportControls period={period} baseline={baselineKind} today={today} />
+
+      {comparison.caveats.length > 0 && (
+        <div className="cmp-caveats">
+          <h2>Before reading these figures</h2>
+          <ul>
+            {comparison.caveats.map((caveat) => <li key={caveat}>{caveat}</li>)}
+          </ul>
+        </div>
+      )}
+
+      <ComparisonTable comparison={comparison} />
+      <ProfitBridge bridge={bridge} />
+
+      <ReportsView months={months} costsComplete={comparison.current.costsComplete} />
     </PrintSheet>
   )
 }
+
+// The TREND_MONTHS months ending with the one the period ends in.
+function lastMonths(end: string, count: number): { year: number; month: number }[] {
+  const year = Number(end.slice(0, 4))
+  const month = Number(end.slice(5, 7)) - 1
+  const out: { year: number; month: number }[] = []
+  for (let i = count - 1; i >= 0; i--) {
+    const d = new Date(Date.UTC(year, month - i, 1))
+    out.push({ year: d.getUTCFullYear(), month: d.getUTCMonth() })
+  }
+  return out
+}
+
+const min = (a: string, b: string) => (a <= b ? a : b)
+const max = (a: string, b: string) => (a >= b ? a : b)

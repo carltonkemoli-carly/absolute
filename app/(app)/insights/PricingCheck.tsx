@@ -39,7 +39,7 @@ export default function PricingCheck({
             <>
               <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--ink2)', margin: '2px 0 8px' }}>Routes charged below the card</div>
               <div style={{ marginBottom: 14 }}>
-                <DataTable rows={under.slice(0, 12)} rowKey={(r) => r.route} empty="No routes are charged below the card." columns={[
+                <DataTable caption="Routes where the fare charged differs from the rate card" rows={under.slice(0, 12)} rowKey={(r) => r.route} empty="No routes are charged below the card." columns={[
                   { label: 'Route', role: 'primary', render: (r) => <strong>{r.route}</strong> },
                   { label: 'Trips', align: 'right', render: (r) => r.trips },
                   { label: 'Card', align: 'right', render: (r) => kes(r.card) },

@@ -24,18 +24,24 @@
   --surface2: #EDF1F8;
   --ink: #17243C;
   --ink2: #53627B;
-  --ink3: #718099;
+  --ink3: #5B6981;   /* was #718099: 4.0 on white, 3.53 on --surface2 */
+  /* Asked for 24 times across five stylesheets and defined nowhere, so every
+     one of those rules fell back to the inherited near-black and the softer
+     tier the design asked for never appeared. CSS does not complain, and a
+     contrast check cannot catch it either: the fallback was darker, not
+     lighter. */
+  --ink-soft: #53627B;
   --accent: #354DA4;
   --accent-light: #E8EDFB;
   --accent-mid: #2B3F89;
   --on-accent: #FFFFFF;
   --brand-blue: #354DA4;
   --brand-lime: #A2D729;
-  --ok: #3F7D14;
+  --ok: #3B7712;     /* was #3F7D14 */
   --ok-light: #EEF6DD;
-  --gold: #A35F00;
+  --gold: #8F5300;   /* was #A35F00: 4.40 on the gold tint */
   --gold-light: #FCEFD6;
-  --danger: #C2402A;
+  --danger: #AE3824; /* was #C2402A: 4.31 on the danger tint */
   --danger-light: #FBE6E1;
   --border: rgba(29, 48, 87, 0.10);
   --border-med: rgba(29, 48, 87, 0.18);
@@ -70,7 +76,8 @@
   --surface2: #222E42;
   --ink: #EEF1F8;
   --ink2: #B2BDD0;
-  --ink3: #8F9DB5;
+  --ink3: #9CAAC0;   /* was #8F9DB5: 4.37 on the danger tint */
+  --ink-soft: #B2BDD0;
   --accent: #9BAFFF;
   --accent-light: rgba(123, 150, 255, 0.16);
   --accent-mid: #B5C4FF;
@@ -81,7 +88,7 @@
   --ok-light: rgba(162, 215, 41, 0.14);
   --gold: #F2BD5B;
   --gold-light: rgba(242, 189, 91, 0.15);
-  --danger: #F4855F;
+  --danger: #F79070; /* was #F4855F: 4.49 */
   --danger-light: rgba(244, 133, 95, 0.18);
   --border: rgba(207, 221, 248, 0.10);
   --border-med: rgba(207, 221, 248, 0.19);
@@ -198,7 +205,7 @@ tr.row-new td { animation: newRow 2.5s ease forwards; }
 /* Section label between nav groups */
 .nav-section {
   font-size: 10.5px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
-  color: var(--ink3); padding: 0 12px 6px; opacity: 0.75;
+  color: var(--ink3); padding: 0 12px 6px;
 }
 .nav-link {
   position: relative;
@@ -369,4 +376,60 @@ label.field > span { display: block; font-size: 12px; font-weight: 500; color: v
   gap: 10px;
   margin-bottom: 18px;
   flex-wrap: wrap;
+}
+
+
+/* ---- Getting to the content ---- */
+/* Without this, reaching the content of any page meant 14 tab stops through
+   the sidebar, on every page, every time. */
+.skip-link {
+  position: absolute;
+  left: 8px;
+  top: -60px;
+  z-index: 200;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-2, 0 6px 24px rgba(0, 0, 0, 0.18));
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: top .14s var(--ease);
+}
+.skip-link:focus-visible,
+.skip-link:focus {
+  top: 8px;
+}
+/* The content region is focused on arrival and after a client-side
+   navigation, so it needs to show where focus went without drawing a ring
+   around the whole page during ordinary mouse use. */
+#workspace-content:focus {
+  outline: none;
+}
+#workspace-content:focus-visible {
+  outline: 2px solid var(--accent, var(--ink));
+  outline-offset: -2px;
+}
+
+/* A table with no name is announced as just "table". This names it without
+   putting the name on screen, where the page heading already says it. */
+.dt-caption {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+/* An absolutely positioned box with no positioned ancestor is laid out
+   against the document, and this one holds a line of nowrap text. On the
+   phone that put 501px of invisible caption into the page's scrollable area,
+   so /reports scrolled 173px sideways with nothing visible out there to
+   scroll to. Giving the table itself a containing block pens the caption
+   inside it, for every table that uses the utility rather than the one that
+   happened to show the symptom. */
+table:has(> caption.dt-caption) {
+  position: relative;
 }

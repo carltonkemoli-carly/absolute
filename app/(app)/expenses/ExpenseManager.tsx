@@ -128,7 +128,7 @@ export default function ExpenseManager({
         </div>
       )}
 
-      <DataTable rows={filtered} rowKey={(e) => e.id} minWidth={760} empty={`No expenses are logged for ${monthLabel}. Use the quick-add buttons above to start.`} columns={[
+      <DataTable caption="Recorded operating expenses" rows={filtered} rowKey={(e) => e.id} minWidth={760} empty={`No expenses are logged for ${monthLabel}. Use the quick-add buttons above to start.`} columns={[
         { label: 'Date', nowrap: true, render: (e) => fmtDate(e.expense_date) },
         { label: 'Category', role: 'primary', render: (e) => <><strong>{e.category}</strong>{e.description && <div style={{ fontSize: 12, color: 'var(--ink3)', fontWeight: 400 }}>{e.description}</div>}</> },
         { label: 'Payee', render: (e) => e.payee ?? '—' },

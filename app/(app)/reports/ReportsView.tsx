@@ -56,7 +56,7 @@ export default function ReportsView({ months, costsComplete = false, delta = nul
       </div>
 
       {/* Monthly table */}
-      <DataTable rows={months} rowKey={(m) => m.ym} minWidth={700} empty="No months to show." columns={[
+      <DataTable caption="Revenue, costs and result for each month in the trend" rows={months} rowKey={(m) => m.ym} minWidth={700} empty="No months to show." columns={[
         { label: 'Month', role: 'primary', render: (m) => <strong>{m.label}</strong> },
         { label: 'Trips', align: 'right', render: (m) => m.trips },
         { label: 'Revenue', align: 'right', render: (m) => kes(m.revenue) },

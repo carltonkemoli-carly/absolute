@@ -191,7 +191,7 @@ function AllSuppliers({ rows, pace }: { rows: SupplierRow[]; pace: number }) {
       </Section>
 
       <Section title="Side by side">
-        <DataTable rows={ranked} rowKey={(r) => r.contractor.id} minWidth={820} empty="No suppliers yet." columns={supplierColumns(pace)} />
+        <DataTable caption="Suppliers, what they are owed and what has been paid" rows={ranked} rowKey={(r) => r.contractor.id} minWidth={820} empty="No suppliers yet." columns={supplierColumns(pace)} />
         <p style={{ fontSize: 12.5, color: 'var(--ink3)', marginTop: 10 }}>
           Trips, revenue and target are this month. Outstanding and days-to-pay are running positions.
           {pace < 1 && <> Targets scale to the {Math.round(pace * 100)}% of the month that has passed.</>}
@@ -302,7 +302,7 @@ function SupplierDetail({
       )}
 
       <Section title="Open invoices" action={<span style={{ display: 'flex', gap: 14 }}><Link href={`/suppliers/${encodeURIComponent(cid)}/statement`} style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--accent-mid)' }}>Statement and reminder →</Link><Link href="/receivables" style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--accent-mid)' }}>All receivables →</Link></span>}>
-        <DataTable
+        <DataTable caption="Invoices from this supplier"
           rows={openInvoices} rowKey={(i) => i.id}
           empty={`Nothing outstanding from ${row.contractor.name}.`}
           columns={invoiceColumns()}

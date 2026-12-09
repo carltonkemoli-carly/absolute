@@ -88,7 +88,7 @@ export default function VehicleManager({ vehicles, canFinance }: { vehicles: Veh
         </div>
       )}
 
-      <DataTable rows={vehicles} rowKey={(v) => v.id} minWidth={760} empty="No vehicles yet." columns={[
+      <DataTable caption="Vehicles, their ownership and running costs" rows={vehicles} rowKey={(v) => v.id} minWidth={760} empty="No vehicles yet." columns={[
         { label: 'Plate', role: 'primary', render: (v) => <Link href={`/vehicles/${encodeURIComponent(v.id)}`} className="vehicle-record-link"><strong>{v.plate}</strong></Link> },
         { label: 'Model', render: (v) => v.model ?? '—' },
         { label: 'Type', render: (v) => v.vehicle_type ?? '—' },

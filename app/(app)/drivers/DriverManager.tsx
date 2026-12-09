@@ -66,7 +66,7 @@ export default function DriverManager({ drivers, vehicles, canFinance, tripCount
         </div>
       )}
 
-      <DataTable rows={drivers} rowKey={(d) => d.id} minWidth={680} empty="No drivers yet." columns={[
+      <DataTable caption="Drivers, their contact details and status" rows={drivers} rowKey={(d) => d.id} minWidth={680} empty="No drivers yet." columns={[
         { label: 'Name', role: 'primary', render: (d: Driver) => tripCounts ? <Link href={`/drivers/${encodeURIComponent(d.id)}`} className="driver-record-link"><strong>{d.name}</strong></Link> : <strong>{d.name}</strong> },
         { label: 'Phone', render: (d: Driver) => d.phone ?? '—' },
         { label: 'Licence', render: (d: Driver) => d.license_no ?? '—' },

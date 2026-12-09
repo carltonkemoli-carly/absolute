@@ -68,7 +68,7 @@ export default function ServiceManager({ services, vehicles }: { services: Vehic
         </div>
       )}
 
-      <DataTable rows={services} rowKey={(s) => s.id} minWidth={900} empty="No services are logged yet." columns={[
+      <DataTable caption="Vehicle servicing and repairs by date and cost" rows={services} rowKey={(s) => s.id} minWidth={900} empty="No services are logged yet." columns={[
         { label: 'Date', nowrap: true, render: (s) => fmtDate(s.service_date) },
         { label: 'Vehicle', role: 'primary', render: (s) => <strong>{plate(s.vehicle_id)}</strong> },
         { label: 'Type', render: (s) => s.service_type ?? '—' },

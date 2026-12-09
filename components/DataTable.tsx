@@ -39,11 +39,18 @@ export const CARD_ONLY = 'dt-only-card'
 export const ROW_SELECTED = 'row-selected'
 
 export default function DataTable<T>({
-  columns, rows, rowKey, empty, minWidth, rowClass,
+  columns, rows, rowKey, empty, caption, minWidth, rowClass,
 }: {
   columns: Column<T>[]
   rows: T[]
   rowKey: (row: T) => string
+  /**
+   * What this table lists, e.g. "Trips in the selected period". Required, and
+   * deliberately so: a table with no name is announced as "table", and making
+   * this optional would have left that true for most of them. The compiler
+   * enumerating every call site is the point.
+   */
+  caption: string
   /** Shown instead of the table when there is nothing to list. */
   empty: string
   /** Width below which the wide table scrolls sideways rather than squashing. */
@@ -65,23 +72,34 @@ export default function DataTable<T>({
   return (
     <div className="data-table" style={style}>
       <table>
+        <caption className="dt-caption">{caption}</caption>
         <thead>
           <tr>
             {columns.map((c, i) => (
-              <th key={i} className={cellClass(c)} data-role={c.role}>{c.header ?? c.label}</th>
+              // scope says which cells a header governs. Without it a nine
+              // column table reads as nine bare values a row, with nothing
+              // saying which column each belongs to.
+              <th key={i} scope="col" className={cellClass(c)} data-role={c.role}>{c.header ?? c.label}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           {rows.map((row) => (
             <tr key={rowKey(row)} className={rowClass?.(row)}>
-              {columns.map((c, i) => (
-                <td key={i} className={cellClass(c)} data-label={c.label} data-role={c.role}>
-                  {/* One wrapper keeps a multi-part cell as a single flex item
-                      beside its label in card form. */}
+              {columns.map((c, i) => {
+                const content = (
+                  // One wrapper keeps a multi-part cell as a single flex item
+                  // beside its label in card form.
                   <div className="dt-v">{c.render(row)}</div>
-                </td>
-              ))}
+                )
+                const shared = { className: cellClass(c), 'data-label': c.label, 'data-role': c.role }
+                // The column that identifies the record is the row's header,
+                // so a screen reader names the record before reading each of
+                // its values instead of reciting numbers.
+                return c.role === 'primary'
+                  ? <th key={i} scope="row" {...shared}>{content}</th>
+                  : <td key={i} {...shared}>{content}</td>
+              })}
             </tr>
           ))}
         </tbody>

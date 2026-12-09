@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import NavProgress from '@/components/NavProgress'
+import RouteAnnouncer from '@/components/RouteAnnouncer'
 import DemoUserSwitch from '@/components/DemoUserSwitch'
 import NavIcon from '@/components/NavIcon'
 import BrandLogo from '@/components/BrandLogo'
@@ -168,6 +169,9 @@ export default function AppShell({ profile, canFinance, devMode, children }: {
 
   return (
     <div className="app-layout workspace-layout">
+      {/* First focusable thing in the document, so one Tab and one Enter
+          reaches the content instead of 14 stops through the sidebar. */}
+      <a className="skip-link" href="#workspace-content">Skip to main content</a>
       <NavProgress />
       {drawerOpen && <button className="sidebar-backdrop show workspace-backdrop" type="button" tabIndex={-1} aria-label="Close navigation overlay" onClick={() => setDrawerOpen(false)} />}
 
@@ -217,6 +221,7 @@ export default function AppShell({ profile, canFinance, devMode, children }: {
       </aside>
 
       <main className="app-main workspace-main">
+        <RouteAnnouncer contentId="workspace-content" />
         <div className="workspace-topbar no-print">
           <button ref={drawerButtonRef} type="button" className="workspace-mobile-menu" aria-label="Open navigation" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(true)}><span /><span /><span /></button>
 
@@ -273,7 +278,7 @@ export default function AppShell({ profile, canFinance, devMode, children }: {
         </div>
 
         {devMode && <div className="workspace-demo-banner"><span className="workspace-demo-dot" aria-hidden="true" />Demo workspace · synthetic data. Changes stay in this demo.</div>}
-        <div className="page-pad workspace-page-pad" id="workspace-content">{children}</div>
+        <div className="page-pad workspace-page-pad" id="workspace-content" tabIndex={-1}>{children}</div>
       </main>
 
       <nav className="workspace-tabs no-print" aria-label="Quick navigation">

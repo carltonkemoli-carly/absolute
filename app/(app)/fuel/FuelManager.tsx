@@ -66,7 +66,7 @@ export default function FuelManager({
         </div>
       )}
 
-      <DataTable rows={entries} rowKey={(f) => f.id} minWidth={760} empty="No fuel is logged for this month." columns={[
+      <DataTable caption="Fuel entries by date, vehicle and amount" rows={entries} rowKey={(f) => f.id} minWidth={760} empty="No fuel is logged for this month." columns={[
         { label: 'Date', nowrap: true, render: (f) => fmtDate(f.fuel_date) },
         { label: 'Station', role: 'primary', render: (f) => <strong>{f.station ?? 'Fuel'}</strong> },
         { label: 'Vehicle', render: (f) => plate(f.vehicle_id) },

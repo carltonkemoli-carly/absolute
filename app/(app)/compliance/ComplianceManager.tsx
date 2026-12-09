@@ -70,7 +70,7 @@ export default function ComplianceManager({
         </div>
       )}
 
-      <DataTable rows={documents} rowKey={(d) => d.id} minWidth={820} empty="No documents are tracked yet." columns={[
+      <DataTable caption="Compliance documents and their expiry dates" rows={documents} rowKey={(d) => d.id} minWidth={820} empty="No documents are tracked yet." columns={[
         { label: 'For', role: 'primary', render: (d) => <><strong>{subject(d)}</strong> <span style={{ color: 'var(--ink3)', fontSize: 12, fontWeight: 400 }}>{d.owner_kind}</span></> },
         { label: 'Document', render: (d) => <>{d.doc_type}{d.reference && <div style={{ fontSize: 12, color: 'var(--ink3)' }}>{d.reference}</div>}</> },
         { label: 'Expiry', nowrap: true, render: (d) => (d.expiry_date ? fmtDate(d.expiry_date) : '—') },

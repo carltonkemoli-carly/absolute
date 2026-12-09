@@ -86,7 +86,7 @@ export default async function ClientsPage() {
         </div>
       </Section>
 
-      <DataTable rows={clients} rowKey={(c) => c.id} minWidth={760} empty="No client trips are recorded yet." columns={[
+      <DataTable caption="Clients by revenue, with trips, average fare and most used route" rows={clients} rowKey={(c) => c.id} minWidth={760} empty="No client trips are recorded yet." columns={[
         { label: 'Client', role: 'primary', render: (c) => <Link href={`/clients/${encodeURIComponent(c.id)}`} className="client-record-link"><strong>{c.name}</strong></Link> },
         { label: 'Revenue', align: 'right', render: (c) => kes(c.revenue) },
         { label: 'Share', align: 'right', render: (c) => `${Math.round(c.share * 100)}%` },

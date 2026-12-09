@@ -266,7 +266,7 @@ export default function ReceivablesView({
         </form>
       )}
 
-      <DataTable rows={sorted} rowKey={(i) => i.id} minWidth={820} columns={columns} rowClass={(i) => (paid.has(i.id) ? 'm-flash-ok' : undefined)}
+      <DataTable caption="Invoices, what is outstanding on each and how overdue it is" rows={sorted} rowKey={(i) => i.id} minWidth={820} columns={columns} rowClass={(i) => (paid.has(i.id) ? 'm-flash-ok' : undefined)}
         empty={invoices.length ? 'No invoices match these filters.' : 'No invoices yet. Use "Invoice a month" to bill a supplier for their completed trips.'} />
     </div>
   )
