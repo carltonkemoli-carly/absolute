@@ -3,7 +3,10 @@
 const { readdirSync } = require('node:fs')
 const { execFileSync } = require('node:child_process')
 const path = require('node:path')
-const files = readdirSync(__dirname).filter((f) => f.endsWith('.cjs') && f !== 'run.cjs').sort()
+// a11y.cjs drives a real browser against a running server, so it is not part
+// of the fast suite — `npm run test:a11y` runs it once the app is built.
+const NEEDS_A_SERVER = ['run.cjs', 'a11y.cjs']
+const files = readdirSync(__dirname).filter((f) => f.endsWith('.cjs') && !NEEDS_A_SERVER.includes(f)).sort()
 let failed = 0
 for (const file of files) {
   try {

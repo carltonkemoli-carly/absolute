@@ -118,7 +118,7 @@ function UsersSection({ profiles }: { profiles: Profile[] }) {
         {profiles.map((p) => (
           <div key={p.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', borderBottom: '1px solid var(--border)', gap: 12 }}>
             <div style={{ fontWeight: 600 }}>{p.full_name ?? 'User'}</div>
-            <select className="input" style={{ width: 220, opacity: savingId === p.id ? 0.5 : 1 }} value={p.role} disabled={savingId === p.id}
+            <select className="input" aria-label={`Role for ${p.full_name ?? 'this person'}`} style={{ width: 220, opacity: savingId === p.id ? 0.5 : 1 }} value={p.role} disabled={savingId === p.id}
               onChange={(e) => changeRole(p.id, e.target.value)}>
               {ROLE_OPTIONS.map((r) => <option key={r.value} value={r.value}>{r.label}</option>)}
             </select>

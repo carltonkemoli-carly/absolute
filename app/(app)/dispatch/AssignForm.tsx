@@ -39,11 +39,11 @@ export default function AssignForm({
   return (
     <form action={action} style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
       <input type="hidden" name="id" value={tripId} />
-      <select name="driver_id" required value={driverId} onChange={(e) => onDriver(e.target.value)} className="input" style={sel}>
+      <select name="driver_id" aria-label="Driver" required value={driverId} onChange={(e) => onDriver(e.target.value)} className="input" style={sel}>
         <option value="" disabled>Driver…</option>
         {drivers.map((d) => <option key={d.id} value={d.id}>{d.name}{driverBusy.has(d.id) ? ' · on a job' : ''}</option>)}
       </select>
-      <select name="vehicle_id" required value={vehicleId} onChange={(e) => { setVehicleId(e.target.value); setAutofilled(false) }} className="input" style={sel}>
+      <select name="vehicle_id" aria-label="Vehicle" required value={vehicleId} onChange={(e) => { setVehicleId(e.target.value); setAutofilled(false) }} className="input" style={sel}>
         <option value="" disabled>Vehicle…</option>
         {vehicles.map((v) => <option key={v.id} value={v.id}>{v.plate}{vehicleBusy.has(v.id) ? ' · on a job' : ''}</option>)}
       </select>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
 
 /**
@@ -20,6 +20,13 @@ import { usePathname } from 'next/navigation'
 export default function RouteAnnouncer({ contentId }: { contentId: string }) {
   const pathname = usePathname()
   const [message, setMessage] = useState('')
+  // On a fresh page load the browser already puts focus at the start of the
+  // document, which is where it belongs: that is what makes the skip link and
+  // the navigation reachable with one Tab. Moving focus into the content on
+  // first mount would take that away and leave the whole sidebar behind the
+  // user. Only a navigation needs focus moved, because only a navigation
+  // replaces the content without the browser doing anything about it.
+  const firstRender = useRef(true)
 
   useEffect(() => {
     let cancelled = false
@@ -41,7 +48,8 @@ export default function RouteAnnouncer({ contentId }: { contentId: string }) {
       const active = document.activeElement as HTMLElement | null
       const busy = active && active !== document.body &&
         active.closest('input, textarea, select, [contenteditable="true"]')
-      if (!busy) region?.focus({ preventScroll: true })
+      if (!firstRender.current && !busy) region?.focus({ preventScroll: true })
+      firstRender.current = false
     }
 
     timer = window.setTimeout(announce, 60)

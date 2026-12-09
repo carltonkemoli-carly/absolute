@@ -77,7 +77,7 @@ export default function ExpenseManager({
       </Card>
 
       <div style={{ display: 'flex', gap: 12, margin: '16px 0', alignItems: 'center', flexWrap: 'wrap' }}>
-        <select className="input" value={cat} onChange={(e) => setCat(e.target.value)} style={{ maxWidth: 220 }}>
+        <select className="input" aria-label="Filter by category" value={cat} onChange={(e) => setCat(e.target.value)} style={{ maxWidth: 220 }}>
           <option value="">All categories</option>
           {EXPENSE_CATEGORIES.map((c) => <option key={c} value={c}>{c}</option>)}
         </select>

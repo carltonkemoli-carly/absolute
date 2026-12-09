@@ -87,7 +87,12 @@ export default function SegmentDonut({
             style={{
               position: 'absolute', left: s.bx, top: s.by, transform: 'translate(-50%, -50%)',
               minWidth: 30, height: 30, padding: '0 6px', borderRadius: 999,
-              background: 'var(--surface)', border: `2px solid ${s.color}`, color: s.color,
+              // The 2px ring is already this segment's colour, so the badge
+              // is identifiable without painting the number in it too. Chart
+              // hues are chosen to be told apart as fills, not to be legible
+              // as text: --chart-good measured 2.1:1 on white against the 4.5
+              // a number has to clear.
+              background: 'var(--surface)', border: `2px solid ${s.color}`, color: 'var(--ink)',
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               fontSize: 12.5, fontWeight: 700, fontFamily: 'var(--font-display)',
               boxShadow: 'var(--shadow-sm)',

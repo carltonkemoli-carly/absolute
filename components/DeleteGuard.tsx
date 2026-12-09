@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useDialogFocus } from './useDialogFocus'
 import toast from 'react-hot-toast'
 import type { DeleteTarget, DeleteVerdict } from '@/lib/delete-impact'
 import { checkDeleteAction, deactivateDriverAction, retireVehicleAction } from '@/lib/delete-actions'
@@ -28,11 +29,14 @@ export default function DeleteGuard({
   const [verdict, setVerdict] = useState<DeleteVerdict | null>(null)
   const [typed, setTyped] = useState('')
   const [busy, setBusy] = useState(false)
-  const closeRef = useRef<HTMLButtonElement>(null)
+  // Focus goes to the box, traps inside it, and returns to the Delete button
+  // that opened it. The old code focused a ref on the Cancel button, which is
+  // null at this point: the buttons do not exist until the server says what
+  // the delete would affect, and .focus() on null is a silent no-op.
+  const boxRef = useDialogFocus(open)
 
   useEffect(() => {
     if (!open) return
-    closeRef.current?.focus()
     const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpen(false) }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
@@ -75,7 +79,20 @@ export default function DeleteGuard({
 
       {open && (
         <div className="dg-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) setOpen(false) }}>
-          <div className="dg" role="dialog" aria-modal="true" aria-labelledby="dg-title">
+          <div
+            className="dg"
+            role="dialog"
+            aria-modal="true"
+            tabIndex={-1}
+            ref={boxRef}
+            // While the server is still answering there is no headline to
+            // point at, and aria-labelledby to a missing id leaves the dialog
+            // with no name at all. aria-busy tells a screen reader to expect
+            // the content to change rather than read an empty box.
+            {...(verdict
+              ? { 'aria-labelledby': 'dg-title' }
+              : { 'aria-label': `Checking what deleting ${name} would affect`, 'aria-busy': true })}
+          >
             {!verdict ? (
               <p className="dg-checking">Checking what this would affect…</p>
             ) : (
@@ -98,7 +115,7 @@ export default function DeleteGuard({
                 )}
 
                 <div className="dg-actions">
-                  <button type="button" className="btn-ghost" ref={closeRef} onClick={() => setOpen(false)} disabled={busy}>
+                  <button type="button" className="btn-ghost" onClick={() => setOpen(false)} disabled={busy}>
                     {verdict.allowed ? 'Cancel' : 'Close'}
                   </button>
                   {canRetire && (

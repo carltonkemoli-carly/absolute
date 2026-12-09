@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useDialogFocus } from './useDialogFocus'
 import { useRouter } from 'next/navigation'
 import NavIcon from '@/components/NavIcon'
 import { quickSearch } from '@/app/(app)/search/actions'
@@ -67,6 +68,10 @@ export default function CommandPalette({ pages, onClose }: { pages: PalettePage[
 
   const current = Math.min(active, Math.max(0, options.length - 1))
 
+  // Returns focus to whatever opened the palette. Ctrl+K from a table row
+  // then Escape used to drop focus on <body>, so the next Tab started again
+  // at the skip link.
+  const boxRef = useDialogFocus(true)
   useEffect(() => { inputRef.current?.focus() }, [])
   useEffect(() => {
     listRef.current?.querySelector<HTMLElement>('[data-active="true"]')?.scrollIntoView({ block: 'nearest' })
@@ -90,13 +95,18 @@ export default function CommandPalette({ pages, onClose }: { pages: PalettePage[
     else if (event.key === 'End') { event.preventDefault(); setActive(options.length - 1) }
     else if (event.key === 'Enter') { event.preventDefault(); open(options[current]) }
     else if (event.key === 'Escape') { event.preventDefault(); onClose() }
-    else if (event.key === 'Tab') { event.preventDefault() } // keep focus in the field; arrows move through results
+    // Tab belongs to useDialogFocus, which keeps it inside the dialog and
+    // wraps at both ends. It used to be swallowed here, which held focus in
+    // the field but also meant the Esc button could never be reached without
+    // a mouse. Results are not in the tab order by design: they are an
+    // aria-activedescendant listbox, so the arrows move through them while
+    // focus stays in the field.
   }
 
   let lastSection = ''
   return (
     <div className="cmdk-overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
-      <div className="cmdk" role="dialog" aria-modal="true" aria-label="Search and jump" onKeyDown={onKeyDown}>
+      <div className="cmdk" role="dialog" aria-modal="true" aria-label="Search and jump" tabIndex={-1} ref={boxRef} onKeyDown={onKeyDown}>
         <div className="cmdk-field">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" /><path d="m16 16 4.5 4.5" /></svg>
           <input

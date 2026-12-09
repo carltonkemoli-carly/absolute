@@ -96,7 +96,13 @@ export default function GoalsView({
                       −{cut}% → {kes(newAmt)}
                     </span>
                   </div>
+                  {/* The percentage and the resulting figure are beside the
+                      slider on screen, but a screen reader on the slider itself
+                      would otherwise hear only a bare number out of 50.
+                      aria-valuetext replaces that number with what it means. */}
                   <input type="range" min={0} max={50} step={5} value={cut}
+                    aria-label={`Cut ${c.category} by a percentage`}
+                    aria-valuetext={cut === 0 ? `No cut, staying at ${kes(c.amount)}` : `Down ${cut}%, to ${kes(newAmt)}`}
                     onChange={(e) => setCuts((s) => ({ ...s, [c.category]: Number(e.target.value) }))}
                     style={{ width: '100%', accentColor: 'var(--accent-mid)' }} />
                 </div>
